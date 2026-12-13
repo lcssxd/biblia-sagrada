@@ -128,9 +128,11 @@
     @apply bg-gray-300/30 dark:bg-gray-600/30 old:bg-brown-300/30;
   }
 
-  .btn-chapter {
-    @apply rounded-lg border border-gray-300 bg-gray-200 p-1 outline-hidden select-none dark:border-gray-600 dark:bg-gray-700 old:border-brown-300 old:bg-brown-200;
+  /* Botão de livro (grade) e de capítulo: mesmo modelo */
+  .btn-tile {
+    @apply min-w-0 truncate rounded-xl border border-gray-300 bg-gray-200 px-2 py-2.5 text-center font-normal shadow-xs outline-hidden transition select-none active:scale-95 dark:border-gray-600 dark:bg-gray-700 old:border-brown-300 old:bg-brown-200;
   }
+
 
   .btn-prev-next {
     @apply flex size-11 shrink-0 items-center justify-center rounded-full border border-gray-300/80 bg-gray-200/90 leading-none text-gray-800 shadow-md backdrop-blur-sm outline-hidden transition duration-150 select-none dark:border-gray-600/80 dark:bg-gray-700/90 dark:text-gray-100 old:border-brown-300/80 old:bg-brown-200/90 old:text-brown-800;

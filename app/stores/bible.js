@@ -35,7 +35,8 @@ export const useBibleStore = defineStore('bible', {
     chapter: null,
     favoriteVerses: [],
     searchVerse: [],
-    installAppButton: true
+    installAppButton: true,
+    booksLayout: 'list'
   }),
 
   actions: {
@@ -56,6 +57,8 @@ export const useBibleStore = defineStore('bible', {
       this.book = readJSON('book', null)
       const chapter = Number(localStorage.getItem('chapter'))
       this.chapter = chapter > 0 ? chapter : null
+
+      this.booksLayout = localStorage.getItem('booksLayout') === 'grid' ? 'grid' : 'list'
 
       const favorites = readJSON('favoriteVerses', [])
       this.favoriteVerses = Array.isArray(favorites) ? favorites : []
@@ -86,6 +89,12 @@ export const useBibleStore = defineStore('bible', {
       fontSize = Math.min(Math.max(fontSize, this.fontSizeMin), this.fontSizeMax)
       this.fontSize = fontSize
       localStorage.setItem('fontSize', String(fontSize))
+    },
+
+    /** Livros em lista ('list') ou em grade ('grid') */
+    setBooksLayout(payload) {
+      this.booksLayout = payload === 'grid' ? 'grid' : 'list'
+      localStorage.setItem('booksLayout', this.booksLayout)
     },
 
     setFontFamily(payload) {

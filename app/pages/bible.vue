@@ -30,6 +30,15 @@
         <span v-else-if="store.book && !store.chapter" class="text-sm font-normal whitespace-nowrap opacity-75">
           {{ chapterCount }} capítulos
         </span>
+        <button
+          v-else-if="!store.book"
+          class="outline-hidden"
+          :title="isGrid ? 'Mostrar em lista' : 'Mostrar em grade'"
+          :aria-label="isGrid ? 'Mostrar livros em lista' : 'Mostrar livros em grade'"
+          @click.prevent="store.setBooksLayout(isGrid ? 'list' : 'grid')"
+        >
+          <AppIcon :name="isGrid ? 'list-bullet' : 'squares-2x2'" class="size-5" />
+        </button>
       </Transition>
     </Header>
 
@@ -42,7 +51,7 @@
         ref="locatorInput"
         v-model="locator"
         type="search"
-        class="input-field"
+        class="input-field border-b-0"
         placeholder="Localizar livro"
         autocomplete="off"
         enterkeyhint="go"
@@ -57,39 +66,59 @@
         <div :key="viewKey" class="min-h-full">
           <!-- Lista de livros -->
           <template v-if="!store.book">
-            <div v-if="locator.trim()" class="divider-y">
-              <button
-                v-for="book in locatedBooks"
-                :key="book.book_number"
-                class="flex items-center justify-between p-2 text-left outline-hidden select-none"
-                @click.prevent="selectBook(book)"
-              >
-                <span>{{ book.name }}</span>
-                <span class="text-sm text-muted">{{ book.book_number <= 460 ? 'Antigo' : 'Novo' }} Testamento</span>
-              </button>
+            <template v-if="locator.trim()">
+              <div v-if="isGrid" class="grid grid-cols-2 gap-1.5 p-2 sm:grid-cols-3">
+                <button
+                  v-for="book in locatedBooks"
+                  :key="book.book_number"
+                  class="btn-tile"
+                  @click.prevent="selectBook(book)"
+                >{{ book.name }}</button>
+              </div>
+              <div v-else class="divider-y">
+                <button
+                  v-for="book in locatedBooks"
+                  :key="book.book_number"
+                  class="flex items-center justify-between p-2 text-left outline-hidden select-none"
+                  @click.prevent="selectBook(book)"
+                >
+                  <span>{{ book.name }}</span>
+                  <span class="text-sm text-muted">{{ book.book_number <= 460 ? 'Antigo' : 'Novo' }} Testamento</span>
+                </button>
+              </div>
               <p v-if="!locatedBooks.length" class="p-2 text-center text-muted">
                 Nenhum livro encontrado
               </p>
-            </div>
+            </template>
             <div v-else class="flex flex-col">
-              <div v-for="testament in testaments" :key="testament.name" class="divider-y">
+              <div v-for="testament in testaments" :key="testament.name" :class="isGrid ? 'flex flex-col' : 'divider-y'">
                 <h2 class="title sticky top-0 z-10">{{ testament.name }}</h2>
-                <button
-                  v-for="book in testament.books"
-                  :key="book.book_number"
-                  class="p-2 text-left font-normal outline-hidden select-none"
-                  @click.prevent="selectBook(book)"
-                >{{ book.name }}</button>
+                <div v-if="isGrid" class="grid grid-cols-2 gap-1.5 p-2 sm:grid-cols-3">
+                  <button
+                    v-for="book in testament.books"
+                    :key="book.book_number"
+                    class="btn-tile"
+                    @click.prevent="selectBook(book)"
+                  >{{ book.name }}</button>
+                </div>
+                <template v-else>
+                  <button
+                    v-for="book in testament.books"
+                    :key="book.book_number"
+                    class="p-2 text-left font-normal outline-hidden select-none"
+                    @click.prevent="selectBook(book)"
+                  >{{ book.name }}</button>
+                </template>
               </div>
             </div>
           </template>
 
           <!-- Capítulos -->
-          <div v-else-if="!store.chapter" class="grid grid-cols-6 gap-1 px-1 pt-1 pb-2">
+          <div v-else-if="!store.chapter" class="grid grid-cols-5 gap-1.5 p-2 sm:grid-cols-8">
             <button
               v-for="chapter in chapterCount"
               :key="chapter"
-              class="btn-chapter"
+              class="btn-tile"
               @click.prevent="store.setChapter(chapter)"
             >{{ chapter }}</button>
           </div>
@@ -157,6 +186,8 @@ const data = shallowRef(null)
 const selected = ref([])
 const locator = ref('')
 const scroller = ref(null)
+
+const isGrid = computed(() => store.booksLayout === 'grid')
 
 const testaments = [
   { name: 'Antigo Testamento', books: books.filter(b => b.book_number <= 460) },
