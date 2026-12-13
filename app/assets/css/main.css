@@ -1,0 +1,183 @@
+@import 'tailwindcss';
+
+/* Temas: "dark" e "old" (clássico) são classes no <html> */
+@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant old (&:where(.old, .old *));
+
+@theme {
+  --color-brown-50: rgb(243, 233, 224);
+  --color-brown-100: rgb(237, 222, 211);
+  --color-brown-200: rgb(222, 202, 186);
+  --color-brown-300: rgb(207, 182, 161);
+  --color-brown-400: rgb(191, 162, 137);
+  --color-brown-500: rgb(176, 141, 113);
+  --color-brown-600: rgb(161, 120, 89);
+  --color-brown-700: rgb(145, 100, 66);
+  --color-brown-800: rgb(130, 80, 44);
+  --color-brown-900: rgb(115, 60, 23);
+  --color-brown-950: rgb(97, 50, 15);
+}
+
+@layer base {
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button {
+    @apply hover:brightness-95 active:translate-y-px dark:hover:brightness-110 old:hover:brightness-95;
+  }
+
+  ::-webkit-scrollbar {
+    width: 0px;
+  }
+}
+
+@utility h-full-screen {
+  height: 100vh;
+  height: calc(var(--vh, 1vh) * 100);
+}
+
+@layer components {
+  .app {
+    @apply h-full-screen flex min-w-80 justify-center bg-gray-50/75 dark:bg-gray-800/75 old:bg-brown-50/75;
+  }
+
+  .body {
+    @apply relative flex h-full w-full max-w-2xl flex-col bg-gray-50 text-gray-800 transition-all duration-100 dark:bg-gray-800 dark:text-gray-50 old:bg-brown-50 old:text-brown-800;
+  }
+
+  .header {
+    @apply z-10 w-full rounded-b-lg bg-gray-300 p-3 font-semibold shadow-sm select-none dark:bg-gray-700 old:bg-brown-700 old:text-brown-50;
+  }
+
+  .footer {
+    @apply z-10 grid rounded-t-xl bg-gray-300 p-3 dark:bg-gray-700 old:bg-brown-700;
+  }
+
+  .footer-btn {
+    @apply flex flex-col items-center justify-center space-y-1 text-gray-500 outline-hidden select-none dark:text-gray-400 old:text-brown-400;
+  }
+
+  .footer-btn-active {
+    @apply text-gray-900 dark:text-gray-50 old:text-brown-50;
+  }
+
+  .superscript {
+    vertical-align: super;
+    font-size: smaller;
+    @apply text-gray-600 dark:text-gray-400 old:text-brown-600;
+  }
+
+  .j-tag {
+    @apply text-red-500;
+  }
+
+  .small-caps {
+    font-variant: small-caps;
+    text-transform: lowercase;
+  }
+
+  .quote-tag {
+    @apply italic;
+  }
+
+  .search-mark {
+    @apply rounded-sm bg-yellow-200/70 text-inherit underline dark:bg-yellow-500/30 old:bg-brown-300/70;
+  }
+
+  .cross-ref {
+    @apply text-center text-sm font-normal text-gray-500 select-none dark:text-gray-400 old:text-brown-500;
+  }
+
+  .title {
+    @apply rounded-lg bg-gray-200 p-2 text-center font-semibold text-gray-700 select-none dark:bg-gray-600 dark:text-gray-100 old:bg-brown-200 old:text-brown-700;
+  }
+
+  .text-color {
+    @apply text-gray-800 dark:text-gray-50 old:text-brown-800;
+  }
+
+  .text-color-title {
+    @apply text-black dark:text-white old:text-brown-950;
+  }
+
+  .text-muted {
+    @apply text-gray-400 dark:text-gray-500 old:text-brown-400;
+  }
+
+  .divider-y {
+    @apply flex flex-col divide-y divide-gray-200 dark:divide-gray-600 old:divide-brown-200;
+  }
+
+  .selected-verse {
+    @apply underline;
+  }
+
+  .favorited-verse {
+    @apply bg-gray-300/30 dark:bg-gray-600/30 old:bg-brown-300/30;
+  }
+
+  .btn-chapter {
+    @apply rounded-lg border border-gray-300 bg-gray-200 p-1 outline-hidden select-none dark:border-gray-600 dark:bg-gray-700 old:border-brown-300 old:bg-brown-200;
+  }
+
+  .btn-prev-next {
+    @apply rounded-full bg-gray-300 p-2.5 text-gray-800 outline-hidden transition duration-100 select-none dark:bg-gray-700 dark:text-gray-200 old:bg-brown-300 old:text-brown-800;
+  }
+
+  .btn-prev-next:disabled {
+    @apply cursor-not-allowed bg-gray-200 text-gray-500 opacity-50 dark:bg-gray-600 dark:text-gray-400 old:bg-brown-200 old:text-brown-500;
+  }
+
+  .btn-font {
+    @apply relative h-8 w-10 rounded-lg border border-gray-300 bg-gray-200 outline-hidden transition duration-100 select-none dark:border-gray-600 dark:bg-gray-700 old:border-brown-300 old:bg-brown-200;
+  }
+
+  .disabled-btn-font {
+    @apply text-gray-400 dark:text-gray-500 old:text-brown-400;
+  }
+
+  .settings-select {
+    @apply bg-gray-50 px-1 py-3 text-gray-800 outline-hidden transition-all duration-100 select-none dark:bg-gray-800 dark:text-gray-50 old:bg-brown-50 old:text-brown-800;
+  }
+
+  .input-field {
+    @apply w-full border-b border-gray-200 bg-transparent py-1.5 pr-2 pl-10 outline-hidden dark:border-gray-600 old:border-brown-200;
+  }
+
+  .banner {
+    @apply rounded-lg bg-gray-300 px-4 py-3 text-base shadow-lg dark:bg-gray-700 old:bg-brown-300;
+  }
+
+  .banner-btn-primary {
+    @apply rounded-lg bg-gray-100 px-2 py-1 font-medium whitespace-nowrap text-gray-800 dark:bg-gray-50 dark:text-gray-700 old:bg-brown-700 old:text-gray-50;
+  }
+
+  .banner-btn-secondary {
+    @apply rounded-lg border border-gray-700 px-2 py-1 font-medium whitespace-nowrap dark:border-gray-50 dark:hover:bg-gray-600 old:border-brown-700;
+  }
+}
+
+/* Transições de página / conteúdo */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+/* Toasts */
+.toast-enter-active,
+.toast-leave-active {
+  transition: all 0.25s ease;
+}
+
+.toast-enter-from,
+.toast-leave-to {
+  opacity: 0;
+  transform: translateY(-0.5rem);
+}

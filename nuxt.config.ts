@@ -1,0 +1,92 @@
+import { readFileSync } from 'node:fs'
+import tailwindcss from '@tailwindcss/vite'
+
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8'))
+
+export default defineNuxtConfig({
+  compatibilityDate: '2026-12-01',
+
+  // Aplicação 100% client-side (SPA), como na versão anterior
+  ssr: false,
+
+  devtools: { enabled: false },
+
+  modules: ['@pinia/nuxt', '@vite-pwa/nuxt'],
+
+  runtimeConfig: {
+    public: {
+      appVersion: pkg.version
+    }
+  },
+
+  css: ['~/assets/css/main.css'],
+
+  // Cabeçalhos de cache (aplicados também na Vercel): o service worker e o
+  // manifesto nunca podem ficar em cache, senão o aviso "Atualizar" não aparece.
+  routeRules: {
+    '/sw.js': { headers: { 'cache-control': 'public, max-age=0, must-revalidate' } },
+    '/manifest.webmanifest': { headers: { 'cache-control': 'public, max-age=0, must-revalidate' } }
+  },
+
+  vite: {
+    plugins: [tailwindcss()]
+  },
+
+  app: {
+    pageTransition: { name: 'fade', mode: 'out-in' },
+    head: {
+      title: 'Bíblia Sagrada',
+      htmlAttrs: { lang: 'pt-BR' },
+      meta: [
+        { charset: 'utf-8' },
+        { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+        { name: 'description', content: 'Aplicativo da Sagrada Escritura' },
+        { name: 'format-detection', content: 'telephone=no' },
+        { name: 'theme-color', content: '#374151' }
+      ],
+      link: [{ rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' }]
+    }
+  },
+
+  pwa: {
+    // O usuário decide quando aplicar a nova versão (botão "Atualizar")
+    registerType: 'prompt',
+    manifest: {
+      name: 'Sagrada Escritura',
+      short_name: 'Sagrada Escritura',
+      description: 'Aplicativo da Sagrada Escritura',
+      lang: 'pt-BR',
+      theme_color: '#374151',
+      background_color: '#1f2937',
+      display: 'standalone',
+      start_url: '/',
+      icons: [{ src: '/favicon.ico', sizes: 'any', type: 'image/x-icon' }]
+    },
+    generateSW: {
+      navigateFallback: '/',
+      globPatterns: ['**/*.{js,css,html,ico,svg,png,woff2}'],
+      // Os textos bíblicos são grandes: ficam fora do precache e são
+      // guardados sob demanda (funcionam offline depois da 1ª leitura)
+      globIgnores: ['data/**'],
+      cleanupOutdatedCaches: true,
+      runtimeCaching: [
+        {
+          urlPattern: ({ url }) => url.pathname.startsWith('/data/'),
+          handler: 'StaleWhileRevalidate',
+          options: {
+            cacheName: 'bible-data',
+            expiration: { maxEntries: 20 }
+          }
+        }
+      ]
+    },
+    client: {
+      installPrompt: false,
+      // Verifica novas versões a cada 30 minutos
+      periodicSyncForUpdates: 60 * 30
+    },
+    devOptions: {
+      enabled: false
+    }
+  }
+})

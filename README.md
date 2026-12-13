@@ -15,7 +15,10 @@ O aplicativo da Bíblia Sagrada oferece várias funcionalidades úteis, incluind
 - Exportar e importar preferências.
 - Retorno automático para o último livro e/ou capítulo visto.
 - Versículo do dia.
-- Progressive Web Apps (PWA).
+- Progressive Web Apps (PWA) com aviso de nova versão e botão "Atualizar".
+- Localizador de livros.
+- Busca sem diferenciar acentos, com filtro por testamento.
+- Marcações de cada tradução exibidas corretamente; cópia apenas do texto.
 
 ## Versões
 
@@ -31,7 +34,9 @@ O aplicativo possui as versões:
 
 O aplicativo foi desenvolvido utilizando os seguintes frameworks:
 
-- [Nuxt.js 2](https://nuxtjs.org/): Um framework Vue.js para criar aplicativos da web modernos e escaláveis.
+- [Nuxt 4](https://nuxt.com/): Framework Vue.js (Vue 3) para aplicativos web modernos.
+- [Pinia](https://pinia.vuejs.org/): Gerenciamento de estado.
+- [Vite PWA](https://vite-pwa-org.netlify.app/): Suporte a PWA e atualizações.
 - [Tailwind CSS](https://tailwindcss.com/): Um framework CSS utilitário que facilita a estilização do aplicativo.
 
 ## Contribuição
