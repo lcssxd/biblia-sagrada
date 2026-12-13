@@ -42,6 +42,9 @@ export const bestStreak = days => {
   return best
 }
 
-/** Os últimos dias, do mais antigo até hoje */
-export const lastDays = (amount, today = dayKey()) =>
-  Array.from({ length: amount }, (_, index) => addDays(today, index - amount + 1))
+/** Os 7 dias da semana atual, de domingo a sábado */
+export const weekOf = (today = dayKey()) => {
+  const [year, month, day] = today.split('-').map(Number)
+  const sunday = addDays(today, -new Date(year, month - 1, day).getDay())
+  return Array.from({ length: 7 }, (_, index) => addDays(sunday, index))
+}

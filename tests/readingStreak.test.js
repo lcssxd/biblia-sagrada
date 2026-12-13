@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, bestStreak, currentStreak, dayKey, lastDays } from '~/utils/readingStreak'
+import { addDays, bestStreak, currentStreak, dayKey, weekOf } from '~/utils/readingStreak'
 
 describe('sequência de leitura', () => {
   it('formata a data local', () => {
@@ -32,9 +32,10 @@ describe('sequência de leitura', () => {
     expect(bestStreak([])).toBe(0)
   })
 
-  it('lista os últimos 7 dias terminando hoje', () => {
-    expect(lastDays(7, '2026-12-02')).toEqual([
-      '2026-11-26', '2026-11-27', '2026-11-28', '2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02'
-    ])
+  it('lista a semana de domingo a sábado', () => {
+    const week = ['2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05']
+    expect(weekOf('2026-12-02')).toEqual(week) // quarta, atravessando o mês
+    expect(weekOf('2026-11-29')).toEqual(week) // domingo é o primeiro dia
+    expect(weekOf('2026-12-05')).toEqual(week) // sábado é o último
   })
 })

@@ -254,8 +254,24 @@
     @apply rounded-2xl border border-gray-300 bg-gray-200 px-4 py-3 shadow-xs select-none dark:border-gray-600 dark:bg-gray-700 old:border-brown-300 old:bg-brown-200;
   }
 
+  .streak-flame {
+    @apply flex size-11 shrink-0 items-center justify-center rounded-full bg-gray-300 text-gray-500 dark:bg-gray-600 dark:text-gray-300 old:bg-brown-300 old:text-brown-600;
+  }
+
+  .streak-flame-on {
+    @apply bg-orange-100 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400 old:bg-orange-100 old:text-orange-700;
+  }
+
+  .streak-best {
+    @apply shrink-0 rounded-xl bg-gray-300/70 px-2 py-1 text-center text-gray-600 dark:bg-gray-600/70 dark:text-gray-200 old:bg-brown-300/70 old:text-brown-700;
+  }
+
   .streak-day {
     @apply flex size-8 items-center justify-center rounded-full bg-gray-300 text-xs font-semibold text-gray-600 dark:bg-gray-600 dark:text-gray-300 old:bg-brown-300 old:text-brown-700;
+  }
+
+  .streak-day-future {
+    @apply bg-transparent opacity-60 dark:bg-transparent old:bg-transparent;
   }
 
   .streak-day-read {

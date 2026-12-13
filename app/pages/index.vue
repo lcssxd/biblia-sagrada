@@ -37,22 +37,43 @@
             <!-- Sequência de dias lendo o versículo do dia -->
             <div class="streak-card" role="group" aria-label="Sequência de leitura">
               <div class="flex items-center gap-3">
-                <AppIcon name="fire" class="size-7 shrink-0" :class="store.readToday ? 'text-orange-500' : 'text-muted'" />
+                <span class="streak-flame" :class="{ 'streak-flame-on': store.readToday }">
+                  <AppIcon name="fire" class="size-6" />
+                </span>
                 <span class="min-w-0 flex-1">
-                  <span class="block font-semibold">{{ streakLabel }}</span>
-                  <span class="block truncate text-sm text-muted">
-                    {{ store.readToday ? 'Leitura de hoje feita' : 'Leia hoje para continuar' }}<template v-if="store.bestStreak > 1"> · Recorde: {{ store.bestStreak }}</template>
+                  <span v-if="store.streak" class="flex items-baseline gap-1.5">
+                    <strong class="text-2xl leading-none">{{ store.streak }}</strong>
+                    <span class="text-sm font-semibold whitespace-nowrap">{{ store.streak === 1 ? 'dia seguido' : 'dias seguidos' }}</span>
+                  </span>
+                  <span v-else class="block font-semibold">Comece hoje</span>
+                  <span class="mt-0.5 block truncate text-sm text-muted">
+                    {{ store.readToday ? 'Leitura de hoje feita' : 'Ainda não leu hoje' }}
                   </span>
                 </span>
+                <span v-if="store.bestStreak > 1" class="streak-best">
+                  <span class="block text-[0.65rem] tracking-wide uppercase">Recorde</span>
+                  <strong class="block text-base leading-tight">{{ store.bestStreak }}</strong>
+                </span>
               </div>
-              <ol class="mt-3 flex justify-between" aria-label="Últimos 7 dias">
+              <ol class="mt-3 grid grid-cols-7 gap-1" aria-label="Esta semana">
                 <li
                   v-for="day in week"
                   :key="day.key"
-                  class="streak-day"
-                  :class="{ 'streak-day-read': day.read, 'streak-day-today': day.today && !day.read }"
-                  :aria-label="`${day.today ? 'Hoje' : day.name}: ${day.read ? 'lido' : 'não lido'}`"
-                >{{ day.letter }}</li>
+                  class="flex flex-col items-center gap-1"
+                  :aria-label="`${day.today ? 'Hoje' : day.name}, dia ${day.number}: ${day.read ? 'lido' : day.future ? 'ainda não chegou' : 'não lido'}`"
+                >
+                  <span class="text-[0.7rem] font-semibold" :class="day.today ? 'text-orange-600 dark:text-orange-400 old:text-orange-700' : 'text-muted'" aria-hidden="true">
+                    {{ day.letter }}
+                  </span>
+                  <span
+                    class="streak-day"
+                    :class="{ 'streak-day-read': day.read, 'streak-day-today': day.today && !day.read, 'streak-day-future': day.future }"
+                    aria-hidden="true"
+                  >
+                    <AppIcon v-if="day.read" name="check" class="size-4" />
+                    <template v-else>{{ day.number }}</template>
+                  </span>
+                </li>
               </ol>
             </div>
             <!-- Continuar de onde parou -->
@@ -127,22 +148,20 @@ const markRead = () => {
   toast.success(days > 1 ? `Leitura registrada · ${days} dias seguidos` : 'Leitura de hoje registrada')
 }
 
-const streakLabel = computed(() => {
-  const days = store.streak
-  if (!days) return 'Comece sua sequência'
-  return days === 1 ? '1 dia seguido' : `${days} dias seguidos`
-})
-
-/** Últimos 7 dias, terminando hoje */
+/** Semana atual, de domingo a sábado */
 const week = computed(() => {
   const todayDay = dayKey()
   const read = new Set(store.readingDays)
   const names = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
-  return lastDays(7, todayDay).map(key => {
-    const [year, month, day] = key.split('-').map(Number)
-    const name = names[new Date(year, month - 1, day).getDay()]
-    return { key, name, letter: name[0].toUpperCase(), read: read.has(key), today: key === todayDay }
-  })
+  return weekOf(todayDay).map((key, index) => ({
+    key,
+    name: names[index],
+    letter: names[index][0].toUpperCase(),
+    number: Number(key.slice(8)),
+    read: read.has(key),
+    today: key === todayDay,
+    future: key > todayDay
+  }))
 })
 
 /** Última passagem lida (o botão leva direto a ela) */
