@@ -203,21 +203,26 @@
               <Transition name="fade" mode="out-in">
                 <!-- Ações dos versículos selecionados -->
                 <div v-if="selected.length" class="selection-bar" role="toolbar" aria-label="Ações dos versículos selecionados">
-                  <button class="selection-bar-btn" @click.prevent="copySelected">
-                    <AppIcon name="copy" class="size-5" />Copiar
+                  <!-- Em telas bem estreitas ficam só os ícones (o nome continua para leitores de tela) -->
+                  <button class="selection-bar-btn" title="Copiar" @click.prevent="copySelected">
+                    <AppIcon name="copy" class="size-5" /><span class="selection-bar-label">Copiar</span>
                   </button>
-                  <button class="selection-bar-btn" @click.prevent="shareSelected">
-                    <AppIcon name="share" class="size-5" />Compartilhar
+                  <button class="selection-bar-btn" title="Compartilhar" @click.prevent="sheet = 'share'">
+                    <AppIcon name="share" class="size-5" /><span class="selection-bar-label">Compartilhar</span>
                   </button>
-                  <button class="selection-bar-btn" @click.prevent="favoriteSelected">
+                  <button
+                    class="selection-bar-btn"
+                    :title="store.isFavorite(selected[0]) ? 'Remover dos favoritos' : 'Favoritar'"
+                    @click.prevent="favoriteSelected"
+                  >
                     <AppIcon :name="store.isFavorite(selected[0]) ? 'bookmark-slash' : 'bookmark'" class="size-5" />
-                    {{ store.isFavorite(selected[0]) ? 'Desfavoritar' : 'Favoritar' }}
+                    <span class="selection-bar-label">{{ store.isFavorite(selected[0]) ? 'Remover' : 'Favoritar' }}</span>
                   </button>
-                  <button class="selection-bar-btn" @click.prevent="openMark()">
-                    <AppIcon name="swatch" class="size-5" />Marcar
+                  <button class="selection-bar-btn" title="Marcar" @click.prevent="openMark()">
+                    <AppIcon name="swatch" class="size-5" /><span class="selection-bar-label">Marcar</span>
                   </button>
-                  <button class="selection-bar-btn" @click.prevent="openCompare">
-                    <AppIcon name="arrows-right-left" class="size-5" />Comparar
+                  <button class="selection-bar-btn" title="Comparar versões" @click.prevent="openCompare">
+                    <AppIcon name="arrows-right-left" class="size-5" /><span class="selection-bar-label">Comparar</span>
                   </button>
                 </div>
                 <!-- Anterior/próximo: atravessa livros; desabilita só em Gênesis 1 e Apocalipse 22 -->
@@ -283,6 +288,26 @@
           <button class="btn-secondary" @click.prevent="sheet = null">Cancelar</button>
           <button class="btn-primary" @click.prevent="saveMark">Salvar</button>
         </div>
+      </div>
+    </BottomSheet>
+
+    <!-- Compartilhar: texto e link, ou imagem -->
+    <BottomSheet :open="sheet === 'share'" :title="`Compartilhar ${selectionLabel}`" @close="sheet = null">
+      <div class="flex flex-col gap-2">
+        <button class="share-option" @click.prevent="shareSelected">
+          <AppIcon name="share" class="size-6 shrink-0" />
+          <span class="min-w-0 text-left">
+            <span class="block font-semibold">Texto e link</span>
+            <span class="block text-sm text-muted">O texto com a referência e o link da passagem</span>
+          </span>
+        </button>
+        <button class="share-option" @click.prevent="shareSelectedImage">
+          <AppIcon name="photo" class="size-6 shrink-0" />
+          <span class="min-w-0 text-left">
+            <span class="block font-semibold">Imagem</span>
+            <span class="block text-sm text-muted">Uma imagem nas cores do tema, pronta para status e redes sociais</span>
+          </span>
+        </button>
       </div>
     </BottomSheet>
 
@@ -650,7 +675,28 @@ const copySelected = async () => {
   if (ok) clearSelection()
 }
 
+const selectionLabel = computed(() =>
+  selected.value.length ? `${currentName.value}:${versesReference(sortedSelection())}` : ''
+)
+
+const { shareImage } = useVerseImage()
+
+const shareSelectedImage = async () => {
+  const { verses, text } = selectionText()
+  sheet.value = null
+  const font = db.fontsFamily.find(f => f.id === store.fontFamily) || db.fontsFamily[0]
+  await shareImage({
+    text,
+    reference: `${currentName.value}:${versesReference(verses)} ${store.version}`,
+    theme: store.appliedTheme,
+    fontFamily: font.family,
+    fileName: `${bookSlug(view.value.book)}-${view.value.chapter}-${versesReference(verses, '_')}.png`
+  })
+  clearSelection()
+}
+
 const shareSelected = async () => {
+  sheet.value = null
   const { verses, text } = selectionText()
   const label = `${currentName.value}:${versesReference(verses)}`
   const url = window.location.origin + bibleUrl(view.value.book, view.value.chapter, versesReference(verses, ','))

@@ -54,11 +54,17 @@ export function drawVerseImage({ text, reference, theme, fontFamily }) {
   let size = 68
   let lines = []
   let lineHeight = 0
-  for (; size >= 28; size -= 2) {
+  for (; size >= 40; size -= 2) {
     ctx.font = `${size}px ${fontFamily}`
     lines = wrap(ctx, `“${text}”`, maxWidth)
     lineHeight = size * 1.45
     if (lines.length * lineHeight <= maxHeight) break
+  }
+  // Seleção muito longa (letra mínima legível): corta no limite com reticências
+  const maxLines = Math.floor(maxHeight / lineHeight)
+  if (lines.length > maxLines) {
+    lines = lines.slice(0, maxLines)
+    lines[maxLines - 1] = lines[maxLines - 1].replace(/[\s,;:.]*\S*$/, '') + '…\u201D'
   }
 
   ctx.fillStyle = palette.text
@@ -93,7 +99,7 @@ export function useVerseImage() {
     const canvas = drawVerseImage(options)
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
     if (!blob) return toast.error('Não foi possível gerar a imagem')
-    const file = new File([blob], 'versiculo-do-dia.png', { type: 'image/png' })
+    const file = new File([blob], options.fileName || 'versiculo.png', { type: 'image/png' })
 
     if (navigator.canShare?.({ files: [file] })) {
       try {

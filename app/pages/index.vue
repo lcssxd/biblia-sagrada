@@ -117,7 +117,8 @@ const shareAsImage = () =>
     text: verses.value.map(v => verseToPlain(v.text)).join(' '),
     reference: `${reference.value} ${store.version}`,
     theme: store.appliedTheme,
-    fontFamily: fontFamily.value
+    fontFamily: fontFamily.value,
+    fileName: 'versiculo-do-dia.png'
   })
 
 const copyVerse = () => {

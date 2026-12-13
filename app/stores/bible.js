@@ -49,6 +49,7 @@ export const useBibleStore = defineStore('bible', {
     lineHeight: 'normal',
     justify: false,
     paragraphMode: false,
+    keepAwake: false,
     // Marcações: "livro:cap:versículo" → { color, note }
     marks: {}
   }),
@@ -92,6 +93,7 @@ export const useBibleStore = defineStore('bible', {
       this.lineHeight = validLineHeights.includes(lineHeight) ? lineHeight : 'normal'
       this.justify = localStorage.getItem('justify') === 'true'
       this.paragraphMode = localStorage.getItem('paragraphMode') === 'true'
+      this.keepAwake = localStorage.getItem('keepAwake') === 'true'
 
       const marks = readJSON('marks', {})
       this.setMarks(marks && typeof marks === 'object' && !Array.isArray(marks) ? marks : {})
@@ -154,6 +156,12 @@ export const useBibleStore = defineStore('bible', {
     setJustify(payload) {
       this.justify = Boolean(payload)
       localStorage.setItem('justify', String(this.justify))
+    },
+
+    /** Manter a tela ligada enquanto o app estiver aberto */
+    setKeepAwake(payload) {
+      this.keepAwake = Boolean(payload)
+      localStorage.setItem('keepAwake', String(this.keepAwake))
     },
 
     setParagraphMode(payload) {

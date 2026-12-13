@@ -82,6 +82,19 @@
               @click.prevent="store.setJustify(!store.justify)"
             ><span class="switch-thumb" /></button>
           </div>
+          <div v-if="wakeLock.supported" class="flex items-center justify-between gap-4 p-2 select-none">
+            <span id="label-keep-awake">
+              Manter a tela ligada
+              <span class="block text-sm text-muted">A tela não apaga enquanto o app estiver aberto</span>
+            </span>
+            <button
+              class="switch"
+              role="switch"
+              aria-labelledby="label-keep-awake"
+              :aria-checked="store.keepAwake"
+              @click.prevent="store.setKeepAwake(!store.keepAwake)"
+            ><span class="switch-thumb" /></button>
+          </div>
           <div class="p-3">
             <p class="text-sm text-muted select-none">Pré-visualização</p>
             <p :class="{ 'text-justify': store.justify }" :style="{ lineHeight: store.lineHeightValue }">
@@ -232,6 +245,7 @@ const toast = useToast()
 const { $pwa, $checkForUpdates } = useNuxtApp()
 const appVersion = useRuntimeConfig().public.appVersion
 
+const wakeLock = useWakeLock()
 const offline = useOfflineVersions()
 onMounted(offline.refresh)
 
@@ -280,6 +294,7 @@ const exportSettings = () => {
     lineHeight: store.lineHeight,
     justify: store.justify,
     paragraphMode: store.paragraphMode,
+    keepAwake: store.keepAwake,
     favoriteVerses: store.favoriteVerses,
     marks: store.marks
   }
@@ -312,6 +327,7 @@ const importSettings = event => {
       if (imported.lineHeight) store.setLineHeight(imported.lineHeight)
       if (typeof imported.justify === 'boolean') store.setJustify(imported.justify)
       if (typeof imported.paragraphMode === 'boolean') store.setParagraphMode(imported.paragraphMode)
+      if (typeof imported.keepAwake === 'boolean') store.setKeepAwake(imported.keepAwake)
       if (imported.marks && typeof imported.marks === 'object') store.setMarks({ ...store.marks, ...imported.marks })
       if (Array.isArray(imported.favoriteVerses)) {
         store.setFavoriteVerses(imported.favoriteVerses.filter(isValidFavorite))
@@ -336,6 +352,7 @@ const resetSettings = () => {
   store.setLineHeight('normal')
   store.setJustify(false)
   store.setParagraphMode(false)
+  store.setKeepAwake(false)
   toast.success('Configurações restauradas')
 }
 

@@ -179,11 +179,20 @@
 
   /* Barra de ações dos versículos selecionados */
   .selection-bar {
-    @apply pointer-events-auto mx-auto flex w-full max-w-md items-stretch justify-around gap-1 rounded-2xl border border-gray-300/80 bg-gray-200/95 p-1 shadow-lg backdrop-blur-sm dark:border-gray-600/80 dark:bg-gray-700/95 old:border-brown-300/80 old:bg-brown-200/95;
+    @apply pointer-events-auto mx-auto grid w-full max-w-md grid-cols-5 gap-0.5 rounded-2xl border border-gray-300/80 bg-gray-200/95 p-1 shadow-lg backdrop-blur-sm dark:border-gray-600/80 dark:bg-gray-700/95 old:border-brown-300/80 old:bg-brown-200/95;
   }
 
   .selection-bar-btn {
-    @apply flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl px-1 py-1.5 text-xs select-none;
+    @apply flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1.5 select-none max-[359px]:py-2.5;
+  }
+
+  /* Nome sob o ícone: cortado se não couber; some em telas bem estreitas */
+  .selection-bar-label {
+    @apply block max-w-full truncate text-[0.68rem] leading-tight max-[359px]:sr-only;
+  }
+
+  .share-option {
+    @apply flex w-full items-center gap-3 rounded-xl border border-gray-300 bg-gray-200 p-3 select-none dark:border-gray-600 dark:bg-gray-700 old:border-brown-300 old:bg-brown-200;
   }
 
   /* Versículo no modo "texto corrido" */

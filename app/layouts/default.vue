@@ -35,6 +35,10 @@ const setViewportHeight = () => {
   document.documentElement.style.setProperty('--vh', `${window.innerHeight * 0.01}px`)
 }
 
+// "Manter a tela ligada" acompanha a preferência
+const wakeLock = useWakeLock()
+watch(() => store.keepAwake, wakeLock.setEnabled, { immediate: true })
+
 onMounted(() => {
   setViewportHeight()
   window.addEventListener('resize', setViewportHeight)
