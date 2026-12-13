@@ -67,7 +67,10 @@ export default defineNuxtConfig({
       globPatterns: ['**/*.{js,css,html,ico,svg,png,woff2}'],
       // Os textos bíblicos são grandes: ficam fora do precache e são
       // guardados sob demanda (funcionam offline depois da 1ª leitura)
-      globIgnores: ['data/**'],
+      // 200.html/404.html entram na lista como "/200" e "/404", que a Vercel não
+      // serve (404). Um único arquivo com erro impede a instalação do service
+      // worker novo — e o app fica preso na versão antiga.
+      globIgnores: ['data/**', '200.html', '404.html'],
       cleanupOutdatedCaches: true,
       runtimeCaching: [
         {
