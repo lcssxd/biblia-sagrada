@@ -1,10 +1,19 @@
 /**
- * Gera uma imagem (1080×1350, formato de post/status) com o versículo,
- * nas cores do tema escolhido, e compartilha ou baixa o arquivo.
+ * Gera uma imagem com o versículo, nas cores do tema escolhido,
+ * e compartilha ou baixa o arquivo.
+ *
+ * Formatos (tamanhos recomendados pelo Instagram):
+ * - feed: 1080×1350 (4:5), o maior que o feed mostra sem cortar
+ * - story: 1080×1920 (9:16), stories, reels e status do WhatsApp;
+ *   o texto fica longe do topo e da base, cobertos pela interface do app
  */
 const WIDTH = 1080
-const HEIGHT = 1350
 const PADDING = 110
+
+export const IMAGE_FORMATS = {
+  feed: { id: 'feed', name: 'Feed', hint: 'Post em pé, 1080 × 1350 (4:5)', height: 1350, safeTop: 0, safeBottom: 0, maxSize: 68 },
+  story: { id: 'story', name: 'Story / Reels', hint: 'Tela cheia, 1080 × 1920 (9:16), também para o status', height: 1920, safeTop: 250, safeBottom: 300, maxSize: 76 }
+}
 
 const PALETTES = {
   light: { top: '#f9fafb', bottom: '#e5e7eb', text: '#1f2937', muted: '#6b7280', accent: '#9ca3af' },
@@ -29,8 +38,9 @@ const wrap = (ctx, text, maxWidth) => {
   return lines
 }
 
-export function drawVerseImage({ text, reference, theme, fontFamily }) {
+export function drawVerseImage({ text, reference, theme, fontFamily, format = 'feed' }) {
   const palette = PALETTES[theme] || PALETTES.dark
+  const { height: HEIGHT, safeTop, safeBottom, maxSize } = IMAGE_FORMATS[format] || IMAGE_FORMATS.feed
   const canvas = document.createElement('canvas')
   canvas.width = WIDTH
   canvas.height = HEIGHT
@@ -46,12 +56,12 @@ export function drawVerseImage({ text, reference, theme, fontFamily }) {
   ctx.fillStyle = palette.accent
   ctx.font = `bold 220px Georgia, serif`
   ctx.textBaseline = 'top'
-  ctx.fillText('“', PADDING - 20, 60)
+  ctx.fillText('“', PADDING - 20, safeTop + 60)
 
   // Maior fonte em que o texto cabe
   const maxWidth = WIDTH - PADDING * 2
-  const maxHeight = HEIGHT - 420
-  let size = 68
+  const maxHeight = HEIGHT - safeTop - safeBottom - 420
+  let size = maxSize
   let lines = []
   let lineHeight = 0
   for (; size >= 40; size -= 2) {
@@ -70,7 +80,7 @@ export function drawVerseImage({ text, reference, theme, fontFamily }) {
   ctx.fillStyle = palette.text
   ctx.textBaseline = 'alphabetic'
   const blockHeight = lines.length * lineHeight
-  let y = (HEIGHT - blockHeight) / 2 + size - 40
+  let y = safeTop + (HEIGHT - safeTop - safeBottom - blockHeight) / 2 + size - 40
   for (const line of lines) {
     ctx.fillText(line, PADDING, y)
     y += lineHeight
@@ -86,7 +96,7 @@ export function drawVerseImage({ text, reference, theme, fontFamily }) {
   // Rodapé
   ctx.font = `30px ${fontFamily}`
   ctx.fillStyle = palette.muted
-  ctx.fillText('Sagrada Escritura', PADDING, HEIGHT - 80)
+  ctx.fillText('Sagrada Escritura', PADDING, HEIGHT - safeBottom - 80)
 
   return canvas
 }

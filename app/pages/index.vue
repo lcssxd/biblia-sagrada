@@ -3,7 +3,7 @@
     <Header class="flex items-center justify-between">
       <h1>Versículo do Dia</h1>
       <div v-if="verses.length" class="flex items-center gap-1">
-        <button class="icon-btn" aria-label="Compartilhar como imagem" title="Compartilhar como imagem" @click.prevent="shareAsImage">
+        <button class="icon-btn" aria-label="Compartilhar como imagem" title="Compartilhar como imagem" @click.prevent="imageSheet = true">
           <AppIcon name="photo" class="size-5" />
         </button>
         <button class="icon-btn" aria-label="Copiar" title="Copiar" @click.prevent="copyVerse">
@@ -47,6 +47,10 @@
         <p v-else class="text-color select-none">Nenhum versículo encontrado</p>
       </div>
     </div>
+
+    <BottomSheet :open="imageSheet" title="Compartilhar como imagem" @close="imageSheet = false">
+      <ImageFormatOptions @select="shareAsImage" />
+    </BottomSheet>
   </div>
 </template>
 
@@ -112,14 +116,19 @@ const lastRead = computed(() => {
 const { shareImage } = useVerseImage()
 const fontFamily = computed(() => (db.fontsFamily.find(f => f.id === store.fontFamily) || db.fontsFamily[0]).family)
 
-const shareAsImage = () =>
-  shareImage({
+const imageSheet = ref(false)
+
+const shareAsImage = format => {
+  imageSheet.value = false
+  return shareImage({
     text: verses.value.map(v => verseToPlain(v.text)).join(' '),
     reference: `${reference.value} ${store.version}`,
     theme: store.appliedTheme,
     fontFamily: fontFamily.value,
-    fileName: 'versiculo-do-dia.png'
+    format,
+    fileName: `versiculo-do-dia-${format}.png`
   })
+}
 
 const copyVerse = () => {
   const text = verses.value.map(v => verseToPlain(v.text)).join(' ')

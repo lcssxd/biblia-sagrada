@@ -301,14 +301,9 @@
             <span class="block text-sm text-muted">O texto com a referência e o link da passagem</span>
           </span>
         </button>
-        <button class="share-option" @click.prevent="shareSelectedImage">
-          <AppIcon name="photo" class="size-6 shrink-0" />
-          <span class="min-w-0 text-left">
-            <span class="block font-semibold">Imagem</span>
-            <span class="block text-sm text-muted">Uma imagem nas cores do tema, pronta para status e redes sociais</span>
-          </span>
-        </button>
       </div>
+      <p class="mt-4 mb-2 text-sm text-muted select-none">Como imagem, nas cores do tema</p>
+      <ImageFormatOptions @select="shareSelectedImage" />
     </BottomSheet>
 
     <!-- Comparar versões -->
@@ -681,7 +676,7 @@ const selectionLabel = computed(() =>
 
 const { shareImage } = useVerseImage()
 
-const shareSelectedImage = async () => {
+const shareSelectedImage = async format => {
   const { verses, text } = selectionText()
   sheet.value = null
   const font = db.fontsFamily.find(f => f.id === store.fontFamily) || db.fontsFamily[0]
@@ -690,7 +685,8 @@ const shareSelectedImage = async () => {
     reference: `${currentName.value}:${versesReference(verses)} ${store.version}`,
     theme: store.appliedTheme,
     fontFamily: font.family,
-    fileName: `${bookSlug(view.value.book)}-${view.value.chapter}-${versesReference(verses, '_')}.png`
+    format,
+    fileName: `${bookSlug(view.value.book)}-${view.value.chapter}-${versesReference(verses, '_')}-${format}.png`
   })
   clearSelection()
 }
