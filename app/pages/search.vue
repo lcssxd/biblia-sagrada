@@ -31,7 +31,7 @@
     <div v-if="showResults" class="border-b border-gray-200 p-2 text-muted dark:border-gray-600 old:border-brown-200">
       {{ results.length }} {{ results.length === 1 ? 'resultado encontrado' : 'resultados encontrados' }}
     </div>
-    <div class="h-full overflow-y-auto">
+    <div class="min-h-0 flex-1 overflow-y-auto pb-24">
       <div v-if="!term && !searching" class="flex h-full flex-col items-center justify-center space-y-4 text-color">
         <AppIcon name="magnifying-glass" class="size-16" />
         <p class="select-none">Busque por um texto</p>

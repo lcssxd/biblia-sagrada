@@ -6,7 +6,7 @@
         <h1>Sobre</h1>
       </NuxtLink>
     </Header>
-    <div class="h-full overflow-y-auto pb-4">
+    <div class="min-h-0 flex-1 overflow-y-auto pb-24">
       <section class="flex flex-col">
         <h2 class="title">Versão</h2>
         <span class="p-2 select-none">{{ appVersion }}</span>

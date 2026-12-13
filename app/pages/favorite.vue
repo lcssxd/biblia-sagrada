@@ -4,7 +4,7 @@
       <h1>Favoritos</h1>
       <span v-if="favorites.length" class="text-sm font-normal opacity-75">{{ favorites.length }}</span>
     </Header>
-    <div class="relative flex h-full flex-col overflow-y-auto">
+    <div class="relative flex min-h-0 flex-1 flex-col overflow-y-auto pb-24">
       <Loading v-if="loading" />
       <div v-else-if="favorites.length" class="divider-y">
         <div v-for="item in favorites" :key="`${item.book_number}:${item.chapter}:${item.verse}`" class="p-2">

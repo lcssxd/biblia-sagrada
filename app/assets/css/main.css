@@ -31,20 +31,30 @@
   ::-webkit-scrollbar {
     width: 0px;
   }
+
+  /* A página nunca rola: só as áreas de conteúdo (evita scroll lateral no celular) */
+  html,
+  body {
+    @apply h-full overflow-hidden overscroll-none;
+  }
 }
 
 @utility h-full-screen {
   height: 100vh;
   height: calc(var(--vh, 1vh) * 100);
+
+  @supports (height: 100dvh) {
+    height: 100dvh;
+  }
 }
 
 @layer components {
   .app {
-    @apply h-full-screen flex min-w-80 justify-center bg-gray-50/75 dark:bg-gray-800/75 old:bg-brown-50/75;
+    @apply h-full-screen flex w-full justify-center overflow-hidden bg-gray-50/75 dark:bg-gray-800/75 old:bg-brown-50/75;
   }
 
   .body {
-    @apply relative flex h-full w-full max-w-2xl flex-col bg-gray-50 text-gray-800 transition-all duration-100 dark:bg-gray-800 dark:text-gray-50 old:bg-brown-50 old:text-brown-800;
+    @apply relative flex h-full w-full max-w-2xl min-w-0 flex-col bg-gray-50 text-gray-800 transition-all duration-100 dark:bg-gray-800 dark:text-gray-50 old:bg-brown-50 old:text-brown-800;
   }
 
   .header {
@@ -52,7 +62,7 @@
   }
 
   .footer {
-    @apply z-10 grid rounded-t-xl bg-gray-300 p-3 dark:bg-gray-700 old:bg-brown-700;
+    @apply z-10 grid rounded-t-xl bg-gray-300 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:bg-gray-700 old:bg-brown-700;
   }
 
   .footer-btn {

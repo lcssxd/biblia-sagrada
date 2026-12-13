@@ -6,16 +6,19 @@
         <AppIcon name="copy" class="size-5" />
       </button>
     </Header>
-    <div class="relative h-full">
+    <div class="relative min-h-0 flex-1">
       <Loading v-if="loading" />
       <div v-else class="flex h-full items-center justify-center">
         <div
           v-if="verses.length"
-          class="flex size-full flex-col space-y-2 px-6 pt-4 pb-14 text-gray-700 dark:text-gray-100 old:text-brown-700"
+          class="flex size-full min-h-0 flex-col text-gray-700 dark:text-gray-100 old:text-brown-700"
         >
-          <span class="text-sm text-muted select-none">{{ todayLabel }}</span>
-          <span class="font-semibold select-none">{{ reference }} {{ store.version }}</span>
-          <div class="overflow-y-auto">
+          <!-- Data e referência ficam fixas; apenas o texto rola -->
+          <div class="shrink-0 space-y-1 px-6 pt-4 pb-2">
+            <span class="block text-sm text-muted select-none">{{ todayLabel }}</span>
+            <span class="block font-semibold select-none">{{ reference }} {{ store.version }}</span>
+          </div>
+          <div class="min-h-0 flex-1 overflow-y-auto px-6 pb-24">
             <button class="text-left select-none" @click.prevent="goToText">
               <span class="leading-10 tracking-wide">
                 <template v-for="item in verses" :key="item.verse">

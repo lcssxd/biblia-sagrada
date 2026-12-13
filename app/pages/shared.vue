@@ -6,7 +6,7 @@
         <AppIcon name="copy" class="size-5" />
       </button>
     </Header>
-    <div class="relative h-full">
+    <div class="relative min-h-0 flex-1">
       <Loading v-if="loading" />
       <div v-else class="flex h-full items-center justify-center">
         <div

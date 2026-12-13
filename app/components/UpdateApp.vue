@@ -1,12 +1,12 @@
 <template>
   <Transition name="fade">
-    <div v-if="$pwa?.needRefresh" class="banner w-full" role="alert">
-      <div class="flex items-center justify-between gap-4">
-        <div class="flex items-center gap-3">
+    <div v-if="$pwa?.needRefresh" class="banner w-full max-w-full" role="alert">
+      <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div class="flex min-w-0 flex-1 basis-48 items-center gap-3">
           <AppIcon name="arrow-path" class="size-6 text-color" />
           <p class="text-color">Uma <strong>nova versão</strong> está disponível.</p>
         </div>
-        <div class="flex gap-3">
+        <div class="ml-auto flex shrink-0 gap-3">
           <button class="banner-btn-primary" :disabled="updating" @click.prevent="update">
             {{ updating ? 'Atualizando…' : 'Atualizar' }}
           </button>

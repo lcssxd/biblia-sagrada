@@ -3,7 +3,7 @@
     <Header>
       <h1>Configurações</h1>
     </Header>
-    <div class="h-full overflow-y-auto pb-4">
+    <div class="min-h-0 flex-1 overflow-y-auto pb-24">
       <!-- Leitura -->
       <section class="flex flex-col">
         <h2 class="title">Leitura</h2>

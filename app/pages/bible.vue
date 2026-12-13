@@ -51,7 +51,7 @@
       >
     </div>
 
-    <div ref="scroller" class="relative h-full overflow-y-auto">
+    <div ref="scroller" class="relative min-h-0 flex-1 overflow-y-auto">
       <Loading v-if="loading" />
       <Transition v-else name="fade" mode="out-in" @enter="restoreScroll">
         <div :key="viewKey" class="min-h-full">

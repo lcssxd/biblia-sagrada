@@ -39,7 +39,7 @@ export default defineNuxtConfig({
       htmlAttrs: { lang: 'pt-BR' },
       meta: [
         { charset: 'utf-8' },
-        { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+        { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
         { name: 'description', content: 'Aplicativo da Sagrada Escritura' },
         { name: 'format-detection', content: 'telephone=no' },
         { name: 'theme-color', content: '#374151' }

@@ -1,14 +1,18 @@
 <template>
   <div class="app" :style="{ fontFamily: fontFamilyStyle, fontSize: `${store.fontSize}px` }">
     <div class="body">
-      <div class="relative flex-1 overflow-hidden">
+      <!-- Conteúdo: só ele rola; cabeçalho e menu ficam fixos -->
+      <main class="relative min-h-0 flex-1 overflow-hidden">
         <slot />
+      </main>
+      <!-- Menu inferior fixo, com os avisos flutuando logo acima dele -->
+      <div class="relative shrink-0">
+        <div class="absolute inset-x-0 bottom-full z-50 mb-2 flex flex-col items-center gap-2 px-1">
+          <UpdateApp />
+          <InstallApp />
+        </div>
+        <Footer />
       </div>
-      <div class="absolute inset-x-0 bottom-16 z-50 flex flex-col items-center gap-2 px-1">
-        <UpdateApp />
-        <InstallApp />
-      </div>
-      <Footer />
     </div>
     <AppToasts />
   </div>
@@ -25,6 +29,7 @@ const fontFamilyStyle = computed(() =>
   store.fontFamily === 'auto' ? '"Times New Roman", Times, ui-serif, serif' : store.fontFamily
 )
 
+// Altura real visível (barra de endereço do celular) para navegadores sem "dvh"
 const setViewportHeight = () => {
   document.documentElement.style.setProperty('--vh', `${window.innerHeight * 0.01}px`)
 }
