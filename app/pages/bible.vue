@@ -120,19 +120,22 @@
               </div>
               <p class="mt-5 mb-2 px-2 text-center text-muted select-none">{{ copyright(store.version) }}</p>
             </div>
-            <div class="pointer-events-none sticky bottom-2 flex w-full items-center justify-between px-3">
+            <!-- Anterior/próximo: atravessa livros; desabilita só em Gênesis 1 e Apocalipse 22 -->
+            <div class="pointer-events-none sticky bottom-3 flex w-full items-center justify-between px-3 pt-2">
               <button
                 class="btn-prev-next pointer-events-auto"
                 :disabled="!previousChapter"
                 :title="previousChapter?.label"
+                :aria-label="previousChapter ? `Capítulo anterior: ${previousChapter.label}` : 'Não há capítulo anterior'"
                 @click.prevent="goToChapter(previousChapter)"
-              ><AppIcon name="chevron-left" class="size-6" /></button>
+              ><AppIcon name="chevron-left" class="size-5" /></button>
               <button
                 class="btn-prev-next pointer-events-auto"
                 :disabled="!nextChapter"
                 :title="nextChapter?.label"
+                :aria-label="nextChapter ? `Próximo capítulo: ${nextChapter.label}` : 'Não há próximo capítulo'"
                 @click.prevent="goToChapter(nextChapter)"
-              ><AppIcon name="chevron-right" class="size-6" /></button>
+              ><AppIcon name="chevron-right" class="size-5" /></button>
             </div>
           </div>
         </div>
