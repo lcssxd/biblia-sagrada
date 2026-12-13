@@ -146,14 +146,6 @@
     @apply flex size-10 items-center justify-center rounded-xl border border-gray-300 bg-gray-200 shadow-xs outline-hidden transition select-none active:scale-95 disabled:pointer-events-none disabled:opacity-40 disabled:shadow-none dark:border-gray-600 dark:bg-gray-700 old:border-brown-300 old:bg-brown-200;
   }
 
-  .btn-font-family {
-    @apply flex min-w-0 flex-col items-center gap-1.5 rounded-xl border-2 border-gray-300 bg-gray-200 px-1 py-2.5 outline-hidden transition select-none active:scale-95 dark:border-gray-600 dark:bg-gray-700 old:border-brown-300 old:bg-brown-200;
-  }
-
-  .btn-font-family-active {
-    @apply border-gray-700 dark:border-gray-100 old:border-brown-700;
-  }
-
   .settings-field {
     @apply w-full appearance-none truncate rounded-xl border border-gray-300 bg-gray-200 py-2.5 pr-10 pl-3 text-base text-gray-800 shadow-xs outline-hidden select-none dark:border-gray-600 dark:bg-gray-700 dark:text-gray-50 old:border-brown-300 old:bg-brown-200 old:text-brown-800;
   }

@@ -30,19 +30,19 @@
           </div>
           <div class="flex flex-col gap-2 p-2 select-none">
             <span>Estilo da fonte</span>
-            <div class="grid grid-cols-3 gap-2 sm:grid-cols-5" role="radiogroup" aria-label="Estilo da fonte">
-              <button
-                v-for="item in db.fontsFamily"
-                :key="item.id"
-                class="btn-font-family"
-                :class="{ 'btn-font-family-active': store.fontFamily === item.id }"
-                role="radio"
-                :aria-checked="store.fontFamily === item.id"
-                @click.prevent="store.setFontFamily(item.id)"
+            <div class="relative">
+              <select
+                :value="store.fontFamily"
+                class="settings-field"
+                :style="{ fontFamily: currentFont.family }"
+                aria-label="Estilo da fonte"
+                @change="store.setFontFamily($event.target.value)"
               >
-                <span class="text-2xl leading-none" :style="{ fontFamily: item.family }">Aa</span>
-                <span class="truncate text-sm" :style="{ fontFamily: item.family }">{{ item.name }}</span>
-              </button>
+                <option v-for="item in db.fontsFamily" :key="item.id" :value="item.id" :style="{ fontFamily: item.family }">
+                  {{ item.name }}
+                </option>
+              </select>
+              <AppIcon name="chevron-up-down" class="pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 opacity-70" />
             </div>
           </div>
           <div class="p-3">
@@ -163,6 +163,7 @@ const themePreview = {
   old: ['rgb(243, 233, 224)', '#916442']
 }
 
+const currentFont = computed(() => db.fontsFamily.find(f => f.id === store.fontFamily) || db.fontsFamily[0])
 const currentVersion = computed(() => db.versions.find(v => v.abbrev === store.version))
 
 const isFontSizeMin = computed(() => store.fontSize <= store.fontSizeMin)
