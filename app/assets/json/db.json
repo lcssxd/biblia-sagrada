@@ -43,19 +43,28 @@
   "fontsFamily": [
     {
       "id": "auto",
-      "name": "Automática"
+      "name": "Clássica",
+      "family": "\"Times New Roman\", Times, ui-serif, serif"
     },
     {
-      "id": "cursive",
-      "name": "Cursiva"
-    },
-    {
-      "id": "monospace",
-      "name": "Monoespaçada"
+      "id": "georgia",
+      "name": "Serifada",
+      "family": "Georgia, Cambria, \"Noto Serif\", \"Droid Serif\", ui-serif, serif"
     },
     {
       "id": "sans-serif",
-      "name": "Sem Serifa"
+      "name": "Sem serifa",
+      "family": "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif"
+    },
+    {
+      "id": "rounded",
+      "name": "Arredondada",
+      "family": "ui-rounded, \"SF Pro Rounded\", \"Nunito\", \"Varela Round\", \"Segoe UI\", system-ui, sans-serif"
+    },
+    {
+      "id": "monospace",
+      "name": "Monoespaçada",
+      "family": "ui-monospace, \"Cascadia Mono\", \"SF Mono\", Menlo, Consolas, \"Roboto Mono\", monospace"
     }
   ]
 }

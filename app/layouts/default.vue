@@ -20,13 +20,14 @@
 
 <script setup>
 import { useBibleStore } from '~/stores/bible'
+import db from '~/assets/json/db.json'
 
 const store = useBibleStore()
 store.hydrate()
 
-// "Automática" mantém a fonte serifada que o app sempre usou
+// Fontes do sistema (sem download): "Clássica" é a serifada que o app sempre usou
 const fontFamilyStyle = computed(() =>
-  store.fontFamily === 'auto' ? '"Times New Roman", Times, ui-serif, serif' : store.fontFamily
+  (db.fontsFamily.find(font => font.id === store.fontFamily) || db.fontsFamily[0]).family
 )
 
 // Altura real visível (barra de endereço do celular) para navegadores sem "dvh"

@@ -10,30 +10,41 @@
         <div class="divider-y">
           <div class="flex items-center justify-between p-2 select-none">
             <span>Tamanho da fonte</span>
-            <div class="flex items-center space-x-2">
+            <div class="flex items-center gap-2">
               <button
-                class="btn-font text-xs"
-                :class="{ 'disabled-btn-font': isFontSizeMin }"
+                class="btn-font"
                 :disabled="isFontSizeMin"
+                title="Diminuir fonte"
                 aria-label="Diminuir fonte"
                 @click.prevent="store.setFontSize(store.fontSize - 2)"
-              ><span class="absolute inset-x-0 bottom-1">A</span></button>
-              <span class="w-10 text-center text-sm tabular-nums">{{ store.fontSize }}px</span>
+              ><AppIcon name="minus" class="size-5" /></button>
+              <span class="w-12 text-center text-sm tabular-nums" aria-live="polite">{{ store.fontSize }}px</span>
               <button
-                class="btn-font text-lg"
-                :class="{ 'disabled-btn-font': isFontSizeMax }"
+                class="btn-font"
                 :disabled="isFontSizeMax"
+                title="Aumentar fonte"
                 aria-label="Aumentar fonte"
                 @click.prevent="store.setFontSize(store.fontSize + 2)"
-              ><span class="absolute inset-x-0 bottom-0">A</span></button>
+              ><AppIcon name="plus" class="size-5" /></button>
             </div>
           </div>
-          <label class="flex items-center justify-between gap-4 p-2 select-none">
+          <div class="flex flex-col gap-2 p-2 select-none">
             <span>Estilo da fonte</span>
-            <select :value="store.fontFamily" class="settings-select py-1 text-right" @change="store.setFontFamily($event.target.value)">
-              <option v-for="item in db.fontsFamily" :key="item.id" :value="item.id">{{ item.name }}</option>
-            </select>
-          </label>
+            <div class="grid grid-cols-3 gap-2 sm:grid-cols-5" role="radiogroup" aria-label="Estilo da fonte">
+              <button
+                v-for="item in db.fontsFamily"
+                :key="item.id"
+                class="btn-font-family"
+                :class="{ 'btn-font-family-active': store.fontFamily === item.id }"
+                role="radio"
+                :aria-checked="store.fontFamily === item.id"
+                @click.prevent="store.setFontFamily(item.id)"
+              >
+                <span class="text-2xl leading-none" :style="{ fontFamily: item.family }">Aa</span>
+                <span class="truncate text-sm" :style="{ fontFamily: item.family }">{{ item.name }}</span>
+              </button>
+            </div>
+          </div>
           <div class="p-3">
             <p class="text-sm text-muted select-none">Pré-visualização</p>
             <p class="leading-relaxed">
@@ -68,20 +79,21 @@
       <!-- Versão -->
       <section class="flex flex-col">
         <h2 class="title">Versão</h2>
-        <div class="divider-y">
-          <button
-            v-for="item in db.versions"
-            :key="item.abbrev"
-            class="flex items-center justify-between gap-2 p-2 text-left outline-hidden select-none"
-            :aria-pressed="store.version === item.abbrev"
-            @click.prevent="changeVersion(item.abbrev)"
-          >
-            <span>
-              <strong>{{ item.abbrev }}</strong>
-              <span class="block text-sm text-muted">{{ item.description }}</span>
-            </span>
-            <AppIcon v-if="store.version === item.abbrev" name="check" class="size-6" />
-          </button>
+        <div class="flex flex-col gap-1 p-2">
+          <div class="relative">
+            <select
+              :value="store.version"
+              class="settings-field"
+              aria-label="Versão da Bíblia"
+              @change="changeVersion($event.target.value)"
+            >
+              <option v-for="item in db.versions" :key="item.abbrev" :value="item.abbrev">
+                {{ item.abbrev }} — {{ item.description }}
+              </option>
+            </select>
+            <AppIcon name="chevron-up-down" class="pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 opacity-70" />
+          </div>
+          <p class="px-1 text-sm text-muted select-none">{{ currentVersion?.copyright }}</p>
         </div>
       </section>
 
@@ -150,6 +162,8 @@ const themePreview = {
   dark: ['#1f2937', '#374151'],
   old: ['rgb(243, 233, 224)', '#916442']
 }
+
+const currentVersion = computed(() => db.versions.find(v => v.abbrev === store.version))
 
 const isFontSizeMin = computed(() => store.fontSize <= store.fontSizeMin)
 const isFontSizeMax = computed(() => store.fontSize >= store.fontSizeMax)
