@@ -1,4 +1,5 @@
 <template>
+  <!-- O aviso neutro (info, ex.: "Você já está na versão mais recente") segue as cores do tema -->
   <div class="pointer-events-none fixed top-3 right-3 z-[100] flex flex-col items-end gap-2">
     <TransitionGroup name="toast">
       <button
@@ -8,7 +9,7 @@
         :class="{
           'bg-green-600': toast.type === 'success',
           'bg-red-600': toast.type === 'error',
-          'bg-gray-700': toast.type === 'info'
+          'bg-gray-700 dark:bg-gray-600 old:bg-brown-800 old:text-brown-50': toast.type === 'info'
         }"
         @click="remove(toast.id)"
       >
