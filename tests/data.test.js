@@ -1,0 +1,53 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { describe, expect, it } from 'vitest'
+import books from '~/assets/json/books.json'
+import db from '~/assets/json/db.json'
+import { bibleUrl, bookSlug } from '~/composables/useBibleData.js'
+import { verseToHtml, verseToPlain } from '~/utils/bibleText.js'
+
+const root = path.resolve('public/data/versions')
+const read = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'))
+
+describe('endereços dos livros', () => {
+  it('cada livro tem um endereço único', () => {
+    const slugs = books.map(bookSlug)
+    expect(new Set(slugs).size).toBe(books.length)
+    slugs.forEach(slug => expect(slug).toMatch(/^[a-z0-9]+$/))
+  })
+
+  it('monta o endereço da passagem', () => {
+    const joao = books.find(b => b.name === 'João')
+    expect(bibleUrl(joao, 3, '16-18')).toBe('/bible/joao/3/16-18')
+    expect(bibleUrl(joao)).toBe('/bible/joao')
+    expect(bibleUrl(null)).toBe('/bible')
+  })
+})
+
+describe.each(db.versions.map(v => v.abbrev))('dados da versão %s', version => {
+  const index = read(`${version}/index.json`)
+
+  it('o índice tem todos os livros', () => {
+    expect(Object.keys(index.chapters).map(Number).sort((a, b) => a - b)).toEqual(books.map(b => b.book_number).sort((a, b) => a - b))
+  })
+
+  it('cada livro bate com o índice e não vaza marcações no texto copiado', () => {
+    let total = 0
+    for (const book of books) {
+      const data = read(`${version}/${book.book_number}.json`)
+      const chapters = Object.keys(data.chapters).map(Number)
+      expect(Math.max(...chapters), `${version} ${book.name}`).toBe(index.chapters[book.book_number])
+      for (const verses of Object.values(data.chapters)) {
+        for (const [verse, text] of verses) {
+          expect(Number.isInteger(verse)).toBe(true)
+          const plain = verseToPlain(text)
+          // Colchetes legítimos ficam (variantes textuais); tags nunca
+          expect(plain, `${version} ${book.name} ${verse}`).not.toMatch(/<\/?[a-zA-Z][^>]*>/)
+          expect(verseToHtml(text)).not.toMatch(/<(script|font|FI|FO|CL|CM|pb)/i)
+          total++
+        }
+      }
+    }
+    expect(total).toBeGreaterThan(31000)
+  })
+})

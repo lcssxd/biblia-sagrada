@@ -21,10 +21,9 @@
       <button
         v-for="option in scopes"
         :key="option.id"
-        class="rounded-full border px-3 py-0.5 outline-hidden select-none"
-        :class="scope === option.id
-          ? 'border-gray-700 bg-gray-700 text-gray-50 dark:border-gray-50 dark:bg-gray-50 dark:text-gray-800 old:border-brown-700 old:bg-brown-700 old:text-brown-50'
-          : 'border-gray-300 dark:border-gray-600 old:border-brown-300'"
+        class="chip"
+        :class="{ 'chip-active': scope === option.id }"
+        :aria-pressed="scope === option.id"
         @click.prevent="scope = option.id"
       >{{ option.name }}</button>
     </div>

@@ -66,11 +66,11 @@
   }
 
   .footer-btn {
-    @apply flex flex-col items-center justify-center space-y-1 text-gray-500 outline-hidden select-none dark:text-gray-400 old:text-brown-400;
+    @apply flex flex-col items-center justify-center space-y-1 text-gray-600 outline-hidden select-none after:block after:size-1 after:rounded-full after:content-[''] dark:text-gray-400 old:text-brown-200;
   }
 
   .footer-btn-active {
-    @apply text-gray-900 dark:text-gray-50 old:text-brown-50;
+    @apply text-gray-900 after:bg-current dark:text-gray-50 old:text-brown-50;
   }
 
   .superscript {
@@ -113,7 +113,7 @@
   }
 
   .text-muted {
-    @apply text-gray-400 dark:text-gray-500 old:text-brown-400;
+    @apply text-gray-500 dark:text-gray-400 old:text-brown-700;
   }
 
   .divider-y {
@@ -144,6 +144,114 @@
 
   .btn-font {
     @apply flex size-10 items-center justify-center rounded-xl border border-gray-300 bg-gray-200 shadow-xs outline-hidden transition select-none active:scale-95 disabled:pointer-events-none disabled:opacity-40 disabled:shadow-none dark:border-gray-600 dark:bg-gray-700 old:border-brown-300 old:bg-brown-200;
+  }
+
+  /* Botão liga/desliga */
+  .switch {
+    @apply relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border border-gray-300 bg-gray-300 transition-colors duration-150 dark:border-gray-500 dark:bg-gray-600 old:border-brown-300 old:bg-brown-200;
+  }
+
+  .switch[aria-checked='true'] {
+    @apply border-green-600 bg-green-600;
+  }
+
+  .switch-thumb {
+    @apply pointer-events-none absolute left-0.5 size-6 rounded-full bg-white shadow transition-transform duration-150;
+  }
+
+  .switch[aria-checked='true'] .switch-thumb {
+    @apply translate-x-5;
+  }
+
+  /* Botão só com ícone (cabeçalho, painéis) */
+  .icon-btn {
+    @apply flex size-9 shrink-0 items-center justify-center rounded-lg select-none;
+  }
+
+  /* Painel inferior (marcar, comparar, anotação) */
+  .sheet-backdrop {
+    @apply fixed inset-0 z-[90] flex items-end justify-center bg-black/40;
+  }
+
+  .sheet {
+    @apply w-full max-w-2xl rounded-t-2xl bg-gray-50 pb-[env(safe-area-inset-bottom)] text-gray-800 shadow-2xl outline-hidden dark:bg-gray-800 dark:text-gray-50 old:bg-brown-50 old:text-brown-800;
+  }
+
+  /* Barra de ações dos versículos selecionados */
+  .selection-bar {
+    @apply pointer-events-auto mx-auto flex w-full max-w-md items-stretch justify-around gap-1 rounded-2xl border border-gray-300/80 bg-gray-200/95 p-1 shadow-lg backdrop-blur-sm dark:border-gray-600/80 dark:bg-gray-700/95 old:border-brown-300/80 old:bg-brown-200/95;
+  }
+
+  .selection-bar-btn {
+    @apply flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl px-1 py-1.5 text-xs select-none;
+  }
+
+  /* Versículo no modo "texto corrido" */
+  .verse-inline {
+    @apply rounded-sm box-decoration-clone;
+  }
+
+  /* Versículo sendo lido em voz alta */
+  .reading-verse {
+    @apply bg-sky-200/60 dark:bg-sky-500/25 old:bg-sky-300/40;
+  }
+
+  /* Cores de marcação (mesmas cores em todos os temas, ajustadas ao fundo) */
+  .mark-yellow {
+    @apply bg-yellow-200/80 dark:bg-yellow-400/25 old:bg-yellow-300/60;
+  }
+
+  .mark-green {
+    @apply bg-green-200/80 dark:bg-green-400/25 old:bg-green-300/55;
+  }
+
+  .mark-blue {
+    @apply bg-sky-200/80 dark:bg-sky-400/25 old:bg-sky-300/55;
+  }
+
+  .mark-pink {
+    @apply bg-pink-200/80 dark:bg-pink-400/25 old:bg-pink-300/55;
+  }
+
+  .mark-orange {
+    @apply bg-orange-200/80 dark:bg-orange-400/25 old:bg-orange-300/55;
+  }
+
+  .mark-swatch {
+    @apply flex size-10 items-center justify-center rounded-full border-2 border-transparent select-none;
+  }
+
+  .mark-swatch[aria-pressed='true'] {
+    @apply border-gray-700 dark:border-gray-100 old:border-brown-700;
+  }
+
+  .note-icon {
+    @apply ml-1 inline-block size-[0.9em] align-[-0.1em] opacity-70;
+  }
+
+  .textarea-field {
+    @apply w-full rounded-xl border border-gray-300 bg-white p-3 text-base text-gray-800 outline-hidden dark:border-gray-600 dark:bg-gray-700 dark:text-gray-50 old:border-brown-300 old:bg-white/70 old:text-brown-800;
+  }
+
+  .btn-primary {
+    @apply rounded-xl bg-gray-700 px-4 py-2 font-semibold text-gray-50 select-none dark:bg-gray-100 dark:text-gray-800 old:bg-brown-700 old:text-brown-50;
+  }
+
+  .btn-secondary {
+    @apply rounded-xl border border-gray-300 px-4 py-2 select-none dark:border-gray-600 old:border-brown-300;
+  }
+
+  .continue-card {
+    @apply flex items-center justify-between gap-3 rounded-2xl border border-gray-300 bg-gray-200 px-4 py-3 shadow-xs select-none dark:border-gray-600 dark:bg-gray-700 old:border-brown-300 old:bg-brown-200;
+  }
+
+  /* Filtros/abas em formato de pílula */
+  .chip {
+    @apply rounded-full border border-gray-300 px-3 py-0.5 select-none dark:border-gray-600 old:border-brown-300;
+  }
+
+  .chip-active {
+    @apply border-gray-700 bg-gray-700 text-gray-50 dark:border-gray-50 dark:bg-gray-50 dark:text-gray-800 old:border-brown-700 old:bg-brown-700 old:text-brown-50;
   }
 
   .settings-field {
@@ -208,4 +316,46 @@
 .slide-prev-enter-from {
   transform: translateX(-2.5rem);
   opacity: 0;
+}
+
+/* Painel inferior */
+.sheet-enter-active,
+.sheet-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.sheet-enter-active .sheet,
+.sheet-leave-active .sheet {
+  transition: transform 0.22s ease;
+}
+
+.sheet-enter-from,
+.sheet-leave-to {
+  opacity: 0;
+}
+
+.sheet-enter-from .sheet,
+.sheet-leave-to .sheet {
+  transform: translateY(100%);
+}
+
+/*
+ * Acessibilidade (fora das camadas do Tailwind para valer sobre "outline-hidden"):
+ * contorno visível ao navegar pelo teclado e menos animação para quem pediu.
+ */
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  border-radius: 0.375rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

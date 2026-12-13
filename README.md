@@ -20,6 +20,13 @@ O aplicativo da Bíblia Sagrada oferece várias funcionalidades úteis, incluind
 - Endereço próprio para cada passagem (ex.: `/bible/joao/3/16`), pronto para compartilhar.
 - Arrastar para os lados troca de capítulo.
 - Textos carregados por livro: abrir um capítulo baixa só o livro dele.
+- "Continuar lendo" na tela inicial.
+- Marcações com cores e anotações nos versículos.
+- Comparação de um versículo nas cinco versões.
+- Leitura do capítulo em voz alta.
+- Versículo do dia como imagem para compartilhar.
+- Download das versões para ler sem internet.
+- Tema automático (segue o claro/escuro do aparelho), texto corrido, justificado e espaçamento ajustável.
 - Busca sem diferenciar acentos, com filtro por testamento.
 - Marcações de cada tradução exibidas corretamente; cópia apenas do texto.
 
@@ -68,4 +75,13 @@ $ npm run start
 
 # Para gerar um projeto estático
 $ npm run generate
+```
+
+## Desenvolvimento
+
+```bash
+npm install
+npm run dev       # servidor local
+npm test          # testes (marcações das versões, dados e endereços)
+npm run generate  # build estático (o mesmo que a Vercel roda)
 ```

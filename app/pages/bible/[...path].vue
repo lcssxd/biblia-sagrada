@@ -10,23 +10,27 @@
         <h1 class="truncate">{{ currentName }}</h1>
       </button>
       <Transition name="fade" mode="out-in">
-        <div v-if="view.book && view.chapter && selected.length" class="flex items-center space-x-3">
-          <button class="outline-hidden" title="Selecionar todos" @click.prevent="selectAllVerses">
+        <div v-if="view.book && view.chapter && selected.length" class="flex items-center gap-1">
+          <span class="mr-1 text-sm font-normal whitespace-nowrap opacity-75" aria-live="polite">
+            {{ selected.length }} {{ selected.length === 1 ? 'selecionado' : 'selecionados' }}
+          </span>
+          <button class="icon-btn" title="Selecionar todos" aria-label="Selecionar todos" @click.prevent="selectAllVerses">
             <AppIcon name="select-all" class="size-5" />
           </button>
-          <button class="outline-hidden" title="Copiar" @click.prevent="copySelected">
-            <AppIcon name="copy" class="size-5" />
-          </button>
-          <button class="outline-hidden" title="Favoritar" @click.prevent="favoriteSelected">
-            <AppIcon :name="store.isFavorite(selected[0]) ? 'bookmark-slash' : 'bookmark'" class="size-5" />
-          </button>
-          <button class="outline-hidden" title="Compartilhar" @click.prevent="shareSelected">
-            <AppIcon name="share" class="size-5" />
-          </button>
-          <button class="outline-hidden" title="Cancelar" @click.prevent="clearSelection">
+          <button class="icon-btn" title="Cancelar seleção" aria-label="Cancelar seleção" @click.prevent="clearSelection">
             <AppIcon name="x-mark" class="size-5" />
           </button>
         </div>
+        <button
+          v-else-if="view.chapter && speech.supported"
+          class="icon-btn"
+          :title="speech.playing.value ? 'Parar leitura' : 'Ouvir capítulo'"
+          :aria-label="speech.playing.value ? 'Parar leitura' : 'Ouvir capítulo'"
+          :aria-pressed="speech.playing.value"
+          @click.prevent="toggleListen"
+        >
+          <AppIcon :name="speech.playing.value ? 'stop' : 'speaker-wave'" class="size-5" />
+        </button>
         <span v-else-if="view.book && !view.chapter" class="text-sm font-normal whitespace-nowrap opacity-75">
           {{ chapterCount }} capítulos
         </span>
@@ -130,51 +134,176 @@
 
           <!-- Versículos -->
           <div v-else class="flex min-h-full flex-col">
-            <div class="mb-auto flex flex-col">
-              <div v-for="verseItem in chapterVerses" :key="verseItem.verse" class="flex flex-col">
-                <template v-for="(story, i) in storiesFor(verseItem)" :key="i">
+            <div class="mb-auto flex flex-col" :class="{ 'text-justify': store.justify }" :style="{ lineHeight: store.lineHeightValue }">
+              <template v-for="block in blocks" :key="block.key">
+                <template v-for="(story, i) in block.stories" :key="`story-${i}`">
                   <span v-if="story.title" class="text-color-title mt-5 px-2 text-center font-bold select-none">
                     {{ story.title }}
                   </span>
                   <span v-if="story.refs.length" class="cross-ref px-2">({{ story.refs.join('; ') }})</span>
                 </template>
-                <button
-                  v-show="verseItem.text !== ''"
-                  :id="`verse-${verseItem.verse}`"
-                  class="px-2 text-left outline-hidden transition duration-100 select-none"
-                  :class="{
-                    'selected-verse': isSelected(verseItem),
-                    'favorited-verse': store.isFavorite(verseItem)
-                  }"
-                  @click.prevent="toggleVerse(verseItem)"
-                >
-                  <span class="superscript">{{ verseItem.verse }}</span>
-                  {{ ' ' }}<span v-html="verseToHtml(verseItem.text)" />
-                </button>
-              </div>
+
+                <!-- Texto corrido: versículos em parágrafo -->
+                <p v-if="store.paragraphMode && block.verses.length" class="px-2">
+                  <template v-for="verseItem in block.verses" :key="verseItem.verse">
+                    <span
+                      :id="`verse-${verseItem.verse}`"
+                      class="verse-inline outline-hidden select-none"
+                      :class="verseClasses(verseItem)"
+                      role="button"
+                      tabindex="0"
+                      :aria-pressed="isSelected(verseItem)"
+                      @click="toggleVerse(verseItem)"
+                      @keydown.enter.space.prevent="toggleVerse(verseItem)"
+                    >
+                      <span class="superscript">{{ verseItem.verse }}</span>
+                      {{ ' ' }}<span v-html="verseToHtml(verseItem.text)" />
+                      <span
+                        v-if="store.markOf(verseItem)?.note"
+                        role="button"
+                        tabindex="0"
+                        title="Ver anotação"
+                        aria-label="Ver anotação"
+                        @click.stop="openMark([verseItem])"
+                        @keydown.enter.space.stop.prevent="openMark([verseItem])"
+                      ><AppIcon name="chat" class="note-icon" /></span>
+                    </span>{{ ' ' }}
+                  </template>
+                </p>
+
+                <!-- Um versículo por linha -->
+                <template v-else>
+                  <button
+                    v-for="verseItem in block.verses"
+                    :id="`verse-${verseItem.verse}`"
+                    :key="verseItem.verse"
+                    class="px-2 text-left outline-hidden transition duration-100 select-none"
+                    :class="verseClasses(verseItem)"
+                    :aria-pressed="isSelected(verseItem)"
+                    @click.prevent="toggleVerse(verseItem)"
+                  >
+                    <span class="superscript">{{ verseItem.verse }}</span>
+                    {{ ' ' }}<span v-html="verseToHtml(verseItem.text)" />
+                    <span
+                      v-if="store.markOf(verseItem)?.note"
+                      role="button"
+                      tabindex="0"
+                      title="Ver anotação"
+                      aria-label="Ver anotação"
+                      @click.stop.prevent="openMark([verseItem])"
+                      @keydown.enter.space.stop.prevent="openMark([verseItem])"
+                    ><AppIcon name="chat" class="note-icon" /></span>
+                  </button>
+                </template>
+              </template>
               <p class="mt-5 mb-2 px-2 text-center text-muted select-none">{{ copyright(store.version) }}</p>
             </div>
-            <!-- Anterior/próximo: atravessa livros; desabilita só em Gênesis 1 e Apocalipse 22 -->
-            <div class="pointer-events-none sticky bottom-3 flex w-full items-center justify-between px-3 pt-2">
-              <button
-                class="btn-prev-next pointer-events-auto"
-                :disabled="!previousChapter"
-                :title="previousChapter?.label"
-                :aria-label="previousChapter ? `Capítulo anterior: ${previousChapter.label}` : 'Não há capítulo anterior'"
-                @click.prevent="goToChapter(previousChapter, 'prev')"
-              ><AppIcon name="chevron-left" class="size-5" /></button>
-              <button
-                class="btn-prev-next pointer-events-auto"
-                :disabled="!nextChapter"
-                :title="nextChapter?.label"
-                :aria-label="nextChapter ? `Próximo capítulo: ${nextChapter.label}` : 'Não há próximo capítulo'"
-                @click.prevent="goToChapter(nextChapter, 'next')"
-              ><AppIcon name="chevron-right" class="size-5" /></button>
+
+            <div class="pointer-events-none sticky bottom-3 px-3 pt-2">
+              <Transition name="fade" mode="out-in">
+                <!-- Ações dos versículos selecionados -->
+                <div v-if="selected.length" class="selection-bar" role="toolbar" aria-label="Ações dos versículos selecionados">
+                  <button class="selection-bar-btn" @click.prevent="copySelected">
+                    <AppIcon name="copy" class="size-5" />Copiar
+                  </button>
+                  <button class="selection-bar-btn" @click.prevent="shareSelected">
+                    <AppIcon name="share" class="size-5" />Compartilhar
+                  </button>
+                  <button class="selection-bar-btn" @click.prevent="favoriteSelected">
+                    <AppIcon :name="store.isFavorite(selected[0]) ? 'bookmark-slash' : 'bookmark'" class="size-5" />
+                    {{ store.isFavorite(selected[0]) ? 'Desfavoritar' : 'Favoritar' }}
+                  </button>
+                  <button class="selection-bar-btn" @click.prevent="openMark()">
+                    <AppIcon name="swatch" class="size-5" />Marcar
+                  </button>
+                  <button class="selection-bar-btn" @click.prevent="openCompare">
+                    <AppIcon name="arrows-right-left" class="size-5" />Comparar
+                  </button>
+                </div>
+                <!-- Anterior/próximo: atravessa livros; desabilita só em Gênesis 1 e Apocalipse 22 -->
+                <div v-else class="flex w-full items-center justify-between">
+                  <button
+                    class="btn-prev-next pointer-events-auto"
+                    :disabled="!previousChapter"
+                    :title="previousChapter?.label"
+                    :aria-label="previousChapter ? `Capítulo anterior: ${previousChapter.label}` : 'Não há capítulo anterior'"
+                    @click.prevent="goToChapter(previousChapter, 'prev')"
+                  ><AppIcon name="chevron-left" class="size-5" /></button>
+                  <button
+                    class="btn-prev-next pointer-events-auto"
+                    :disabled="!nextChapter"
+                    :title="nextChapter?.label"
+                    :aria-label="nextChapter ? `Próximo capítulo: ${nextChapter.label}` : 'Não há próximo capítulo'"
+                    @click.prevent="goToChapter(nextChapter, 'next')"
+                  ><AppIcon name="chevron-right" class="size-5" /></button>
+                </div>
+              </Transition>
             </div>
           </div>
         </div>
       </Transition>
     </div>
+
+    <!-- Marcar: cor e anotação -->
+    <BottomSheet :open="sheet === 'mark'" :title="markTitle" @close="sheet = null">
+      <div class="flex flex-col gap-4">
+        <div>
+          <p class="mb-2 text-sm text-muted select-none">Cor</p>
+          <div class="flex flex-wrap gap-3">
+            <button
+              v-for="color in db.markColors"
+              :key="color.id"
+              class="mark-swatch"
+              :class="`mark-${color.id}`"
+              :title="color.name"
+              :aria-label="`Cor ${color.name.toLowerCase()}`"
+              :aria-pressed="markDraft.color === color.id"
+              @click.prevent="markDraft.color = markDraft.color === color.id ? null : color.id"
+            ><AppIcon v-if="markDraft.color === color.id" name="check" class="size-5" /></button>
+            <button
+              class="mark-swatch border-gray-300! dark:border-gray-500! old:border-brown-300!"
+              title="Sem cor"
+              aria-label="Sem cor"
+              :aria-pressed="!markDraft.color"
+              @click.prevent="markDraft.color = null"
+            ><AppIcon name="x-mark" class="size-5 opacity-60" /></button>
+          </div>
+        </div>
+        <label class="flex flex-col gap-2">
+          <span class="text-sm text-muted select-none">Anotação</span>
+          <textarea
+            v-model="markDraft.note"
+            class="textarea-field"
+            rows="4"
+            maxlength="2000"
+            placeholder="Escreva uma anotação…"
+          />
+        </label>
+        <div class="flex justify-end gap-2">
+          <button class="btn-secondary" @click.prevent="sheet = null">Cancelar</button>
+          <button class="btn-primary" @click.prevent="saveMark">Salvar</button>
+        </div>
+      </div>
+    </BottomSheet>
+
+    <!-- Comparar versões -->
+    <BottomSheet :open="sheet === 'compare'" :title="`Comparar ${compareLabel}`" @close="sheet = null">
+      <p v-if="compareLoading" class="py-6 text-center text-muted">Carregando versões…</p>
+      <div v-else class="divider-y">
+        <div v-for="row in compareRows" :key="row.version" class="py-3">
+          <p class="mb-1 text-sm font-semibold select-none">
+            {{ row.version }} <span class="font-normal text-muted">— {{ row.description }}</span>
+          </p>
+          <p v-if="row.verses.length" :style="{ lineHeight: store.lineHeightValue }">
+            <template v-for="verseItem in row.verses" :key="verseItem.verse">
+              <span v-if="row.verses.length > 1" class="superscript">{{ verseItem.verse }}</span>
+              {{ ' ' }}<span v-html="verseToHtml(verseItem.text)" />{{ ' ' }}
+            </template>
+          </p>
+          <p v-else class="text-muted">Não disponível nesta versão.</p>
+        </div>
+      </div>
+    </BottomSheet>
   </div>
 </template>
 
@@ -188,7 +317,8 @@ definePageMeta({ key: () => 'bible' })
 const store = useBibleStore()
 const route = useRoute()
 const router = useRouter()
-const { books, findBookBySlug, copyright } = useBooks()
+const { books, db, findBookBySlug, copyright } = useBooks()
+const speech = useSpeech()
 const { copy } = useCopy()
 const toast = useToast()
 
@@ -268,6 +398,31 @@ const storiesFor = verseItem => {
   return titles ? titles.map(title => parseStoryTitle(title, books)).filter(s => s.title || s.refs.length) : []
 }
 
+/** Versículos agrupados pelos títulos de seção (o texto corrido quebra o parágrafo neles) */
+const blocks = computed(() => {
+  const list = []
+  let current = null
+  for (const verseItem of chapterVerses.value) {
+    const stories = storiesFor(verseItem)
+    if (!current || stories.length) {
+      current = { key: verseItem.verse, stories, verses: [] }
+      list.push(current)
+    }
+    if (verseItem.text !== '') current.verses.push(verseItem)
+  }
+  return list
+})
+
+const verseClasses = verseItem => {
+  const color = store.markOf(verseItem)?.color
+  return {
+    'selected-verse': isSelected(verseItem),
+    'favorited-verse': store.isFavorite(verseItem) && !color,
+    [`mark-${color}`]: Boolean(color),
+    'reading-verse': speech.current.value?.verse === verseItem.verse && speech.current.value?.chapter === verseItem.chapter
+  }
+}
+
 const currentName = computed(() => {
   const { book, chapter } = view.value
   if (book && chapter) return `${book.name} ${chapter}`
@@ -283,9 +438,77 @@ const linkedVerses = computed(() => {
   return chapterVerses.value.filter(v => numbers.has(v.verse))
 })
 
-watch(view, () => {
+watch(view, (now, before) => {
   selected.value = [...linkedVerses.value]
+  // Trocou de capítulo ou de versão: para a leitura em voz alta
+  if (now.book !== before?.book || now.chapter !== before?.chapter || bookData.value !== lastSpokenData) speech.stop()
 })
+
+/* ---------- Ouvir o capítulo ---------- */
+let lastSpokenData = null
+
+const toggleListen = () => {
+  if (speech.playing.value) return speech.stop()
+  lastSpokenData = bookData.value
+  speech.play(chapterVerses.value)
+}
+
+// Acompanha o versículo lido na tela
+watch(speech.current, verseItem => {
+  if (!verseItem) return
+  document.getElementById(`verse-${verseItem.verse}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+})
+
+/* ---------- Marcar (cor e anotação) ---------- */
+const sheet = ref(null) // 'mark' | 'compare' | null
+const markTargets = ref([])
+const markDraft = reactive({ color: null, note: '' })
+
+const markTitle = computed(() =>
+  markTargets.value.length ? `${currentName.value}:${versesReference(markTargets.value)}` : 'Marcar'
+)
+
+const openMark = (verses = selected.value) => {
+  markTargets.value = [...verses].sort((a, b) => a.verse - b.verse)
+  const mark = store.markOf(markTargets.value[0]) || {}
+  markDraft.color = mark.color || null
+  markDraft.note = mark.note || ''
+  sheet.value = 'mark'
+}
+
+const saveMark = () => {
+  store.setMarkColor(markTargets.value, markDraft.color)
+  store.setMarkNote(markTargets.value, markDraft.note)
+  sheet.value = null
+  toast.success(markDraft.color || markDraft.note.trim() ? 'Marcação salva' : 'Marcação removida')
+  clearSelection()
+}
+
+/* ---------- Comparar versões ---------- */
+const compareRows = shallowRef([])
+const compareLoading = ref(false)
+const compareLabel = ref('')
+
+const openCompare = async () => {
+  const verses = sortedSelection()
+  const numbers = new Set(verses.map(v => v.verse))
+  const { book, chapter } = view.value
+  compareLabel.value = `${currentName.value}:${versesReference(verses)}`
+  compareLoading.value = true
+  sheet.value = 'compare'
+  // Versão atual primeiro
+  const versions = [...db.versions].sort((a, b) => Number(b.abbrev === store.version) - Number(a.abbrev === store.version))
+  compareRows.value = await Promise.all(versions.map(async info => {
+    try {
+      const data = await loadBook(info.abbrev, book.book_number)
+      const list = (data.chapters.get(chapter) || []).filter(v => numbers.has(v.verse) && v.text !== '')
+      return { version: info.abbrev, description: info.description, verses: list }
+    } catch {
+      return { version: info.abbrev, description: info.description, verses: [] }
+    }
+  }))
+  compareLoading.value = false
+}
 
 /* ---------- Navegação ---------- */
 const selectBook = book => {

@@ -2,9 +2,14 @@
   <div class="flex h-full flex-col overflow-hidden">
     <Header class="flex items-center justify-between">
       <h1>Versículo do Dia</h1>
-      <button v-if="verses.length" class="outline-hidden" aria-label="Copiar" title="Copiar" @click.prevent="copyVerse">
-        <AppIcon name="copy" class="size-5" />
-      </button>
+      <div v-if="verses.length" class="flex items-center gap-1">
+        <button class="icon-btn" aria-label="Compartilhar como imagem" title="Compartilhar como imagem" @click.prevent="shareAsImage">
+          <AppIcon name="photo" class="size-5" />
+        </button>
+        <button class="icon-btn" aria-label="Copiar" title="Copiar" @click.prevent="copyVerse">
+          <AppIcon name="copy" class="size-5" />
+        </button>
+      </div>
     </Header>
     <div class="relative min-h-0 flex-1">
       <Loading v-if="loading" />
@@ -18,7 +23,7 @@
             <span class="block text-sm text-muted select-none">{{ todayLabel }}</span>
             <span class="block font-semibold select-none">{{ reference }} {{ store.version }}</span>
           </div>
-          <div class="min-h-0 flex-1 overflow-y-auto px-6 pb-24">
+          <div class="min-h-0 flex-1 overflow-y-auto px-6 pb-4">
             <button class="text-left select-none" @click.prevent="goToText">
               <span class="leading-10 tracking-wide">
                 <template v-for="item in verses" :key="item.verse">
@@ -27,6 +32,16 @@
                 </template>
               </span>
             </button>
+          </div>
+          <!-- Continuar de onde parou -->
+          <div v-if="lastRead" class="shrink-0 px-4 pt-2 pb-4">
+            <NuxtLink :to="lastRead.url" class="continue-card">
+              <span class="min-w-0">
+                <span class="block text-sm text-muted">Continuar lendo</span>
+                <span class="block truncate font-semibold">{{ lastRead.label }}</span>
+              </span>
+              <AppIcon name="arrow-right" class="size-5 shrink-0" />
+            </NuxtLink>
           </div>
         </div>
         <p v-else class="text-color select-none">Nenhum versículo encontrado</p>
@@ -40,7 +55,7 @@ import { useBibleStore } from '~/stores/bible'
 import dailyVerses from '~/assets/json/verse-of-the-day.json'
 
 const store = useBibleStore()
-const { findBook, referenceName } = useBooks()
+const { findBook, referenceName, db } = useBooks()
 const { copy } = useCopy()
 
 const loading = ref(true)
@@ -86,6 +101,24 @@ onMounted(async () => {
     loading.value = false
   }
 })
+
+/** Última passagem lida (o botão leva direto a ela) */
+const lastRead = computed(() => {
+  const book = findBook(store.book?.book_number)
+  if (!book || !store.chapter) return null
+  return { url: bibleUrl(book, store.chapter), label: `${book.name} ${store.chapter}` }
+})
+
+const { shareImage } = useVerseImage()
+const fontFamily = computed(() => (db.fontsFamily.find(f => f.id === store.fontFamily) || db.fontsFamily[0]).family)
+
+const shareAsImage = () =>
+  shareImage({
+    text: verses.value.map(v => verseToPlain(v.text)).join(' '),
+    reference: `${reference.value} ${store.version}`,
+    theme: store.appliedTheme,
+    fontFamily: fontFamily.value
+  })
 
 const copyVerse = () => {
   const text = verses.value.map(v => verseToPlain(v.text)).join(' ')

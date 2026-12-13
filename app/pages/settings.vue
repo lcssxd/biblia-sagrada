@@ -45,11 +45,52 @@
               <AppIcon name="chevron-up-down" class="pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 opacity-70" />
             </div>
           </div>
+          <div class="flex flex-col gap-2 p-2 select-none">
+            <span>Espaçamento entre linhas</span>
+            <div class="relative">
+              <select
+                :value="store.lineHeight"
+                class="settings-field"
+                aria-label="Espaçamento entre linhas"
+                @change="store.setLineHeight($event.target.value)"
+              >
+                <option v-for="item in db.lineHeights" :key="item.id" :value="item.id">{{ item.name }}</option>
+              </select>
+              <AppIcon name="chevron-up-down" class="pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 opacity-70" />
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-4 p-2 select-none">
+            <span id="label-paragraph">
+              Texto corrido
+              <span class="block text-sm text-muted">Versículos em parágrafo, em vez de um por linha</span>
+            </span>
+            <button
+              class="switch"
+              role="switch"
+              aria-labelledby="label-paragraph"
+              :aria-checked="store.paragraphMode"
+              @click.prevent="store.setParagraphMode(!store.paragraphMode)"
+            ><span class="switch-thumb" /></button>
+          </div>
+          <div class="flex items-center justify-between gap-4 p-2 select-none">
+            <span id="label-justify">Texto justificado</span>
+            <button
+              class="switch"
+              role="switch"
+              aria-labelledby="label-justify"
+              :aria-checked="store.justify"
+              @click.prevent="store.setJustify(!store.justify)"
+            ><span class="switch-thumb" /></button>
+          </div>
           <div class="p-3">
             <p class="text-sm text-muted select-none">Pré-visualização</p>
-            <p class="leading-relaxed">
+            <p :class="{ 'text-justify': store.justify }" :style="{ lineHeight: store.lineHeightValue }">
               <span class="superscript">16</span>
-              <span class="j-tag">Porque Deus amou o mundo de tal maneira que deu o seu Filho unigênito…</span>
+              <span class="j-tag">Porque Deus amou o mundo de tal maneira que deu o seu Filho unigênito, para que todo aquele que nele crê não pereça, mas tenha a vida eterna.</span>
+              <template v-if="store.paragraphMode">
+                {{ ' ' }}<span class="superscript">17</span>
+                <span class="j-tag">Porque Deus enviou o seu Filho ao mundo, não para que julgasse o mundo…</span>
+              </template>
             </p>
           </div>
         </div>
@@ -58,7 +99,7 @@
       <!-- Tema -->
       <section class="flex flex-col">
         <h2 class="title">Tema</h2>
-        <div class="grid grid-cols-3 gap-2 p-2">
+        <div class="grid grid-cols-2 gap-2 p-2 sm:grid-cols-4">
           <button
             v-for="item in db.themes"
             :key="item.id"
@@ -97,16 +138,53 @@
         </div>
       </section>
 
+      <!-- Offline -->
+      <section v-if="offline.supported" class="flex flex-col">
+        <h2 class="title">Ler sem internet</h2>
+        <p class="px-2 pt-2 text-sm text-muted select-none">
+          Baixe as versões para ler mesmo sem conexão. Cada uma ocupa cerca de 4 MB no aparelho.
+        </p>
+        <div class="divider-y">
+          <div v-for="item in db.versions" :key="item.abbrev" class="flex items-center justify-between gap-3 p-2 select-none">
+            <span class="min-w-0">
+              <strong>{{ item.abbrev }}</strong>
+              <span class="block truncate text-sm text-muted">
+                <template v-if="offline.state[item.abbrev].downloading">
+                  Baixando… {{ progressOf(item.abbrev) }}%
+                </template>
+                <template v-else-if="isSaved(item.abbrev)">Disponível sem internet</template>
+                <template v-else>{{ item.description }}</template>
+              </span>
+            </span>
+            <button
+              v-if="isSaved(item.abbrev)"
+              class="btn-font shrink-0"
+              :title="`Remover ${item.abbrev} do aparelho`"
+              :aria-label="`Remover ${item.abbrev} do aparelho`"
+              @click.prevent="removeOffline(item.abbrev)"
+            ><AppIcon name="trash" class="size-5" /></button>
+            <button
+              v-else
+              class="btn-font shrink-0"
+              :disabled="offline.state[item.abbrev].downloading"
+              :title="`Baixar ${item.abbrev}`"
+              :aria-label="`Baixar ${item.abbrev} para ler sem internet`"
+              @click.prevent="downloadOffline(item.abbrev)"
+            ><AppIcon :name="offline.state[item.abbrev].downloading ? 'arrow-path' : 'arrow-down-tray'" class="size-5" :class="{ 'animate-spin': offline.state[item.abbrev].downloading }" /></button>
+          </div>
+        </div>
+      </section>
+
       <!-- Preferências -->
       <section class="flex flex-col">
         <h2 class="title">Preferências</h2>
         <div class="divider-y">
           <button class="p-2 text-left outline-hidden select-none" @click.prevent="exportSettings">
-            Exportar preferências e favoritos
+            Exportar preferências, favoritos e marcações
           </button>
           <input ref="importInput" type="file" accept="application/json,.json" class="hidden" @change="importSettings">
           <button class="p-2 text-left outline-hidden select-none" @click.prevent="importInput.click()">
-            Importar preferências e favoritos
+            Importar preferências, favoritos e marcações
           </button>
           <button class="p-2 text-left outline-hidden select-none" @click.prevent="resetSettings">
             Restaurar configurações padrão
@@ -154,13 +232,31 @@ const toast = useToast()
 const { $pwa, $checkForUpdates } = useNuxtApp()
 const appVersion = useRuntimeConfig().public.appVersion
 
+const offline = useOfflineVersions()
+onMounted(offline.refresh)
+
+const isSaved = version => offline.state[version].saved === offline.state[version].total
+const progressOf = version => Math.round((offline.state[version].saved / offline.state[version].total) * 100)
+
+const downloadOffline = async version => {
+  const ok = await offline.download(version)
+  if (ok) toast.success(`${version} disponível sem internet`)
+  else toast.error('Não foi possível baixar. Verifique a conexão.')
+}
+
+const removeOffline = async version => {
+  await offline.remove(version)
+  toast.info(`${version} removida do aparelho`)
+}
+
 const importInput = ref(null)
 const checking = ref(false)
 
 const themePreview = {
   light: ['#f9fafb', '#d1d5db'],
   dark: ['#1f2937', '#374151'],
-  old: ['rgb(243, 233, 224)', '#916442']
+  old: ['rgb(243, 233, 224)', '#916442'],
+  auto: ['#f9fafb', '#1f2937']
 }
 
 const currentFont = computed(() => db.fontsFamily.find(f => f.id === store.fontFamily) || db.fontsFamily[0])
@@ -181,7 +277,11 @@ const exportSettings = () => {
     theme: store.theme,
     fontSize: store.fontSize,
     fontFamily: store.fontFamily,
-    favoriteVerses: store.favoriteVerses
+    lineHeight: store.lineHeight,
+    justify: store.justify,
+    paragraphMode: store.paragraphMode,
+    favoriteVerses: store.favoriteVerses,
+    marks: store.marks
   }
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
@@ -209,6 +309,10 @@ const importSettings = event => {
       if (imported.theme) store.setTheme(imported.theme)
       if (imported.fontSize) store.setFontSize(imported.fontSize)
       if (imported.fontFamily) store.setFontFamily(imported.fontFamily)
+      if (imported.lineHeight) store.setLineHeight(imported.lineHeight)
+      if (typeof imported.justify === 'boolean') store.setJustify(imported.justify)
+      if (typeof imported.paragraphMode === 'boolean') store.setParagraphMode(imported.paragraphMode)
+      if (imported.marks && typeof imported.marks === 'object') store.setMarks({ ...store.marks, ...imported.marks })
       if (Array.isArray(imported.favoriteVerses)) {
         store.setFavoriteVerses(imported.favoriteVerses.filter(isValidFavorite))
       }
@@ -224,11 +328,14 @@ const importSettings = event => {
 }
 
 const resetSettings = () => {
-  if (!window.confirm('Restaurar fonte, tema e versão para o padrão? Seus favoritos serão mantidos.')) return
+  if (!window.confirm('Restaurar fonte, leitura, tema e versão para o padrão? Seus favoritos e marcações serão mantidos.')) return
   store.setVersion(db.versions[0].abbrev)
   store.setTheme(db.themes[0].id)
   store.setFontSize(18)
   store.setFontFamily(db.fontsFamily[0].id)
+  store.setLineHeight('normal')
+  store.setJustify(false)
+  store.setParagraphMode(false)
   toast.success('Configurações restauradas')
 }
 

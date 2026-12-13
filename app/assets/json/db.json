@@ -38,6 +38,10 @@
     {
       "id": "old",
       "name": "Clássico"
+    },
+    {
+      "id": "auto",
+      "name": "Automático"
     }
   ],
   "fontsFamily": [
@@ -65,6 +69,45 @@
       "id": "monospace",
       "name": "Monoespaçada",
       "family": "ui-monospace, \"Cascadia Mono\", \"SF Mono\", Menlo, Consolas, \"Roboto Mono\", monospace"
+    }
+  ],
+  "lineHeights": [
+    {
+      "id": "compact",
+      "name": "Compacto",
+      "value": 1.45
+    },
+    {
+      "id": "normal",
+      "name": "Normal",
+      "value": 1.65
+    },
+    {
+      "id": "relaxed",
+      "name": "Amplo",
+      "value": 1.9
+    }
+  ],
+  "markColors": [
+    {
+      "id": "yellow",
+      "name": "Amarelo"
+    },
+    {
+      "id": "green",
+      "name": "Verde"
+    },
+    {
+      "id": "blue",
+      "name": "Azul"
+    },
+    {
+      "id": "pink",
+      "name": "Rosa"
+    },
+    {
+      "id": "orange",
+      "name": "Laranja"
     }
   ]
 }

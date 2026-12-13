@@ -2,7 +2,7 @@
   <div class="flex h-full flex-col overflow-hidden">
     <Header class="flex items-center justify-between">
       <h1>Compartilhado</h1>
-      <button v-if="verses.length" class="outline-hidden" title="Copiar" @click.prevent="copyVerses">
+      <button v-if="verses.length" class="icon-btn" title="Copiar" aria-label="Copiar" @click.prevent="copyVerses">
         <AppIcon name="copy" class="size-5" />
       </button>
     </Header>

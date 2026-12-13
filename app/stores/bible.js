@@ -4,12 +4,21 @@ import db from '~/assets/json/db.json'
 const validVersions = db.versions.map(v => v.abbrev)
 const validThemes = db.themes.map(t => t.id)
 const validFontsFamily = db.fontsFamily.map(f => f.id)
+const validLineHeights = db.lineHeights.map(l => l.id)
+const validMarkColors = db.markColors.map(c => c.id)
 
 const THEME_COLORS = {
   light: '#d1d5db',
   dark: '#374151',
   old: '#916442'
 }
+
+const darkQuery = () => window.matchMedia?.('(prefers-color-scheme: dark)')
+
+/** Tema que de fato vai para a tela ("auto" segue o celular) */
+const resolveTheme = theme => (theme === 'auto' ? (darkQuery()?.matches ? 'dark' : 'light') : theme)
+
+const verseKey = v => `${v.book_number}:${v.chapter}:${v.verse}`
 
 const readJSON = (key, fallback) => {
   try {
@@ -35,8 +44,28 @@ export const useBibleStore = defineStore('bible', {
     chapter: null,
     favoriteVerses: [],
     installAppButton: true,
-    booksLayout: 'list'
+    booksLayout: 'list',
+    // Leitura
+    lineHeight: 'normal',
+    justify: false,
+    paragraphMode: false,
+    // Marcações: "livro:cap:versículo" → { color, note }
+    marks: {}
   }),
+
+  getters: {
+    /** Tema aplicado na tela ("auto" vira claro ou escuro) */
+    appliedTheme: state => resolveTheme(state.theme),
+    lineHeightValue: state => (db.lineHeights.find(l => l.id === state.lineHeight) || db.lineHeights[1]).value,
+    /** Lista de marcações em ordem bíblica */
+    markedVerses: state =>
+      Object.entries(state.marks)
+        .map(([key, mark]) => {
+          const [book_number, chapter, verse] = key.split(':').map(Number)
+          return { book_number, chapter, verse, ...mark }
+        })
+        .sort((a, b) => a.book_number - b.book_number || a.chapter - b.chapter || a.verse - b.verse)
+  },
 
   actions: {
     /** Carrega todas as preferências salvas no localStorage */
@@ -59,6 +88,19 @@ export const useBibleStore = defineStore('bible', {
 
       this.booksLayout = localStorage.getItem('booksLayout') === 'grid' ? 'grid' : 'list'
 
+      const lineHeight = localStorage.getItem('lineHeight')
+      this.lineHeight = validLineHeights.includes(lineHeight) ? lineHeight : 'normal'
+      this.justify = localStorage.getItem('justify') === 'true'
+      this.paragraphMode = localStorage.getItem('paragraphMode') === 'true'
+
+      const marks = readJSON('marks', {})
+      this.setMarks(marks && typeof marks === 'object' && !Array.isArray(marks) ? marks : {})
+
+      // Tema automático acompanha a troca de claro/escuro do celular
+      darkQuery()?.addEventListener?.('change', () => {
+        if (this.theme === 'auto') this.setTheme('auto')
+      })
+
       const favorites = readJSON('favoriteVerses', [])
       this.favoriteVerses = Array.isArray(favorites) ? favorites : []
     },
@@ -71,12 +113,13 @@ export const useBibleStore = defineStore('bible', {
 
     setTheme(payload) {
       if (!validThemes.includes(payload)) return
+      const applied = resolveTheme(payload)
       const root = document.documentElement
       validThemes.forEach(theme => root.classList.remove(theme))
-      if (payload !== 'light') root.classList.add(payload)
+      if (applied !== 'light') root.classList.add(applied)
 
       const meta = document.querySelector('meta[name="theme-color"]')
-      if (meta) meta.setAttribute('content', THEME_COLORS[payload] || THEME_COLORS.light)
+      if (meta) meta.setAttribute('content', THEME_COLORS[applied] || THEME_COLORS.light)
 
       this.theme = payload
       localStorage.setItem('theme', payload)
@@ -100,6 +143,59 @@ export const useBibleStore = defineStore('bible', {
       if (!validFontsFamily.includes(payload)) return
       this.fontFamily = payload
       localStorage.setItem('fontFamily', payload)
+    },
+
+    setLineHeight(payload) {
+      if (!validLineHeights.includes(payload)) return
+      this.lineHeight = payload
+      localStorage.setItem('lineHeight', payload)
+    },
+
+    setJustify(payload) {
+      this.justify = Boolean(payload)
+      localStorage.setItem('justify', String(this.justify))
+    },
+
+    setParagraphMode(payload) {
+      this.paragraphMode = Boolean(payload)
+      localStorage.setItem('paragraphMode', String(this.paragraphMode))
+    },
+
+    /* ---------- Marcações (cor e anotação por versículo) ---------- */
+    setMarks(payload) {
+      const clean = {}
+      for (const [key, mark] of Object.entries(payload || {})) {
+        if (!/^\d+:\d+:\d+$/.test(key) || !mark) continue
+        const color = validMarkColors.includes(mark.color) ? mark.color : null
+        const note = typeof mark.note === 'string' ? mark.note.trim().slice(0, 2000) : ''
+        if (color || note) clean[key] = { ...(color && { color }), ...(note && { note }) }
+      }
+      this.marks = clean
+      localStorage.setItem('marks', JSON.stringify(clean))
+    },
+
+    markOf(verse) {
+      return this.marks[verseKey(verse)] || null
+    },
+
+    /** Aplica cor (null remove) a um ou mais versículos */
+    setMarkColor(verses, color) {
+      const marks = { ...this.marks }
+      for (const verse of [].concat(verses)) {
+        const key = verseKey(verse)
+        marks[key] = { ...marks[key], color: validMarkColors.includes(color) ? color : null }
+      }
+      this.setMarks(marks)
+    },
+
+    /** Anotação ('' remove) de um ou mais versículos */
+    setMarkNote(verses, note) {
+      const marks = { ...this.marks }
+      for (const verse of [].concat(verses)) {
+        const key = verseKey(verse)
+        marks[key] = { ...marks[key], note }
+      }
+      this.setMarks(marks)
     },
 
     setBook(payload) {

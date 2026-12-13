@@ -1,0 +1,22 @@
+name: CI
+
+# Roda os testes e o build a cada push/PR. O build inclui a conferência do
+# service worker (scripts/patch-sw.mjs): se algum arquivo do precache não
+# existir, falha aqui — antes de o app ficar preso numa versão antiga.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run generate

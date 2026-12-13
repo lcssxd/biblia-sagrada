@@ -56,20 +56,19 @@ const { db } = useBooks()
 const appVersion = useRuntimeConfig().public.appVersion
 
 const changelog = [
-  'Aplicativo reconstruído com Nuxt 4, Vue 3 e Tailwind CSS 4',
-  'Aviso de nova versão com botão "Atualizar" (sem ficar preso a versões antigas salvas)',
-  'Localizador de livros na Bíblia',
-  'Ao abrir um livro, a lista de capítulos sempre começa no primeiro',
-  'Marcações de cada tradução exibidas corretamente (palavras de Jesus, itálicos, SENHOR, notas)',
-  'Copiar e compartilhar apenas o texto, sem marcações',
-  'Busca ignora acentos e permite filtrar por testamento',
-  'Versículo do dia selecionado para cada data, incluindo datas especiais',
-  'Navegação entre capítulos continua no livro seguinte/anterior',
   'Cada passagem tem seu próprio endereço (ex.: /bible/joao/3/16), pronto para compartilhar',
-  'Arraste para os lados para trocar de capítulo; o "voltar" do celular volta pelo caminho percorrido',
+  'Arraste para os lados para trocar de capítulo',
+  '"Continuar lendo" na tela inicial',
+  'Marque versículos com cores e escreva anotações (aba "Marcações" nos Favoritos)',
+  'Compare um versículo nas cinco versões',
+  'Ouça o capítulo em voz alta',
+  'Compartilhe o versículo do dia como imagem',
+  'Baixe as versões para ler sem internet',
+  'Tema automático, que acompanha o celular',
+  'Texto corrido, texto justificado e espaçamento entre linhas',
   'Abertura mais rápida: cada livro é baixado só quando é lido',
   'Livros em lista ou em grade',
-  'Configurações reorganizadas com pré-visualização da fonte e verificação de atualizações'
+  'Melhor navegação pelo teclado e mais contraste nos textos secundários'
 ]
 
 const technologies = ['Nuxt 4', 'Vue 3', 'Pinia', 'Tailwind CSS 4', 'Vite PWA']
