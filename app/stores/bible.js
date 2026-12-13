@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import db from '~/assets/json/db.json'
+import { bestStreak, currentStreak, dayKey, isDayKey } from '~/utils/readingStreak'
 
 const validVersions = db.versions.map(v => v.abbrev)
 const validThemes = db.themes.map(t => t.id)
@@ -50,11 +51,20 @@ export const useBibleStore = defineStore('bible', {
     justify: false,
     paragraphMode: false,
     keepAwake: false,
+    // Dias em que o versículo do dia foi lido ("AAAA-MM-DD")
+    readingDays: [],
+    // Lembrete diário (notificação)
+    reminderEnabled: false,
+    reminderTime: '08:00',
+    reminderSilent: false,
     // Marcações: "livro:cap:versículo" → { color, note }
     marks: {}
   }),
 
   getters: {
+    readToday: state => state.readingDays.includes(dayKey()),
+    streak: state => currentStreak(state.readingDays),
+    bestStreak: state => bestStreak(state.readingDays),
     /** Tema aplicado na tela ("auto" vira claro ou escuro) */
     appliedTheme: state => resolveTheme(state.theme),
     lineHeightValue: state => (db.lineHeights.find(l => l.id === state.lineHeight) || db.lineHeights[1]).value,
@@ -94,6 +104,12 @@ export const useBibleStore = defineStore('bible', {
       this.justify = localStorage.getItem('justify') === 'true'
       this.paragraphMode = localStorage.getItem('paragraphMode') === 'true'
       this.keepAwake = localStorage.getItem('keepAwake') === 'true'
+
+      const readingDays = readJSON('readingDays', [])
+      this.setReadingDays(Array.isArray(readingDays) ? readingDays : [])
+      this.reminderEnabled = localStorage.getItem('reminderEnabled') === 'true'
+      this.setReminderTime(localStorage.getItem('reminderTime') || '08:00')
+      this.reminderSilent = localStorage.getItem('reminderSilent') === 'true'
 
       const marks = readJSON('marks', {})
       this.setMarks(marks && typeof marks === 'object' && !Array.isArray(marks) ? marks : {})
@@ -156,6 +172,34 @@ export const useBibleStore = defineStore('bible', {
     setJustify(payload) {
       this.justify = Boolean(payload)
       localStorage.setItem('justify', String(this.justify))
+    },
+
+    /** Guarda os dias lidos (sem repetir, em ordem, até 2 anos) */
+    setReadingDays(days) {
+      this.readingDays = [...new Set(days.filter(isDayKey))].sort().slice(-730)
+      localStorage.setItem('readingDays', JSON.stringify(this.readingDays))
+    },
+
+    /** Registra a leitura de hoje; devolve true se foi a primeira do dia */
+    markReadToday() {
+      if (this.readToday) return false
+      this.setReadingDays([...this.readingDays, dayKey()])
+      return true
+    },
+
+    setReminderEnabled(payload) {
+      this.reminderEnabled = Boolean(payload)
+      localStorage.setItem('reminderEnabled', String(this.reminderEnabled))
+    },
+
+    setReminderTime(payload) {
+      this.reminderTime = /^([01]\d|2[0-3]):[0-5]\d$/.test(payload) ? payload : '08:00'
+      localStorage.setItem('reminderTime', this.reminderTime)
+    },
+
+    setReminderSilent(payload) {
+      this.reminderSilent = Boolean(payload)
+      localStorage.setItem('reminderSilent', String(this.reminderSilent))
     },
 
     /** Manter a tela ligada enquanto o app estiver aberto */

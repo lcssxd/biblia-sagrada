@@ -35,6 +35,14 @@ const setViewportHeight = () => {
   document.documentElement.style.setProperty('--vh', `${window.innerHeight * 0.01}px`)
 }
 
+// Lembrete diário: o service worker precisa do horário e de saber se já leu hoje
+const reminder = useReminder()
+watch(
+  () => [store.reminderEnabled, store.reminderTime, store.reminderSilent, store.readingDays.length],
+  () => reminder.syncState().catch(() => undefined),
+  { immediate: true }
+)
+
 // "Manter a tela ligada" acompanha a preferência
 const wakeLock = useWakeLock()
 watch(() => store.keepAwake, wakeLock.setEnabled, { immediate: true })

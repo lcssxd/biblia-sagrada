@@ -1,8 +1,8 @@
 /**
  * Pós-build do service worker:
- *  1. Injeta o script de migração (public/sw-migrate.js) no sw.js gerado, para o
- *     novo service worker substituir o PWA antigo (Nuxt 2), que não tem botão
- *     de atualizar.
+ *  1. Injeta no sw.js gerado os scripts de public/: a migração (sw-migrate.js),
+ *     para o novo service worker substituir o PWA antigo (Nuxt 2), que não tem
+ *     botão de atualizar, e o lembrete diário (sw-reminder.js).
  *  2. Confere se todos os arquivos do precache existem na saída. Se um único
  *     endereço der 404, o navegador descarta o service worker novo e o app fica
  *     preso na versão antiga — então o build falha aqui em vez de em produção.
@@ -12,7 +12,8 @@
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const IMPORT = "importScripts('/sw-migrate.js');\n"
+const SCRIPTS = ['sw-migrate.js', 'sw-reminder.js']
+const IMPORT = SCRIPTS.map(script => `importScripts('/${script}');\n`).join('')
 const outputs = ['.vercel/output/static', '.output/public']
 
 /** Como um servidor estático (Vercel) resolve o endereço */
@@ -30,13 +31,14 @@ for (const root of outputs) {
   if (!existsSync(sw)) continue
 
   let source = readFileSync(sw, 'utf8')
-  if (!source.startsWith(IMPORT)) source = IMPORT + source
+  // Remove injeções anteriores (build repetido) antes de injetar de novo
+  source = IMPORT + source.replace(/^(importScripts\('\/sw-[a-z-]+\.js'\);\n)+/, '')
   writeFileSync(sw, source)
   patched++
 
   const urls = [...source.matchAll(/url:\s*[`"']([^`"']+)[`"']/g)].map(m => m[1])
   const missing = urls.filter(url => !resolves(root, url))
-  if (!existsSync(join(root, 'sw-migrate.js'))) missing.push('sw-migrate.js')
+  missing.push(...SCRIPTS.filter(script => !existsSync(join(root, script))))
 
   if (missing.length) {
     console.error(`[patch-sw] ${sw}: arquivos do precache não encontrados: ${missing.join(', ')}`)

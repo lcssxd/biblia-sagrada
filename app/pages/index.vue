@@ -33,9 +33,31 @@
               </span>
             </button>
           </div>
-          <!-- Continuar de onde parou -->
-          <div v-if="lastRead" class="shrink-0 px-4 pt-2 pb-4">
-            <NuxtLink :to="lastRead.url" class="continue-card">
+          <div class="shrink-0 space-y-2 px-4 pt-2 pb-4">
+            <!-- Sequência de dias lendo o versículo do dia -->
+            <div class="streak-card" role="group" aria-label="Sequência de leitura">
+              <div class="flex items-center gap-3">
+                <AppIcon name="fire" class="size-7 shrink-0" :class="store.readToday ? 'text-orange-500' : 'text-muted'" />
+                <span class="min-w-0 flex-1">
+                  <span class="block font-semibold">{{ streakLabel }}</span>
+                  <span class="block truncate text-sm text-muted">
+                    {{ store.readToday ? 'Leitura de hoje feita' : 'Leia hoje para continuar' }}<template v-if="store.bestStreak > 1"> · Recorde: {{ store.bestStreak }}</template>
+                  </span>
+                </span>
+              </div>
+              <ol class="mt-3 flex justify-between" aria-label="Últimos 7 dias">
+                <li
+                  v-for="day in week"
+                  :key="day.key"
+                  class="streak-day"
+                  :class="{ 'streak-day-read': day.read, 'streak-day-today': day.today && !day.read }"
+                  :aria-label="`${day.today ? 'Hoje' : day.name}: ${day.read ? 'lido' : 'não lido'}`"
+                >{{ day.letter }}</li>
+              </ol>
+            </div>
+            <!-- Continuar de onde parou -->
+            <NuxtLink
+              v-if="lastRead" :to="lastRead.url" class="continue-card">
               <span class="min-w-0">
                 <span class="block text-sm text-muted">Continuar lendo</span>
                 <span class="block truncate font-semibold">{{ lastRead.label }}</span>
@@ -56,37 +78,21 @@
 
 <script setup>
 import { useBibleStore } from '~/stores/bible'
-import dailyVerses from '~/assets/json/verse-of-the-day.json'
 
 const store = useBibleStore()
 const { findBook, referenceName, db } = useBooks()
 const { copy } = useCopy()
+const toast = useToast()
 
 const loading = ref(true)
 const verses = ref([])
 
 const today = new Date()
-const todayKey = [
-  today.getFullYear(),
-  String(today.getMonth() + 1).padStart(2, '0'),
-  String(today.getDate()).padStart(2, '0')
-].join('-')
 
 const dateText = today.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
 const todayLabel = dateText.charAt(0).toUpperCase() + dateText.slice(1)
 
-/**
- * Versículo do dia: lista selecionada por data (inclui datas especiais como
- * Natal, Páscoa e Ano Novo). Fora do período da lista, repete o ciclo
- * pelo dia do ano para nunca ficar sem versículo.
- */
-const dailyRef = computed(() => {
-  if (dailyVerses[todayKey]) return dailyVerses[todayKey]
-  const list = Object.values(dailyVerses)
-  const start = new Date(today.getFullYear(), 0, 0)
-  const dayOfYear = Math.floor((today - start) / 86400000)
-  return list[dayOfYear % list.length]
-})
+const dailyRef = computed(() => dailyVerseRef(today))
 
 const reference = computed(() => {
   const ref = dailyRef.value
@@ -104,6 +110,39 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
+  // Conta a leitura depois de alguns segundos com o versículo na tela
+  if (verses.value.length) readTimer = setTimeout(markRead, 3000)
+})
+
+let readTimer = null
+onBeforeUnmount(() => clearTimeout(readTimer))
+
+const markRead = () => {
+  if (document.visibilityState !== 'visible') {
+    readTimer = setTimeout(markRead, 3000)
+    return
+  }
+  if (!store.markReadToday()) return
+  const days = store.streak
+  toast.success(days > 1 ? `Leitura registrada · ${days} dias seguidos` : 'Leitura de hoje registrada')
+}
+
+const streakLabel = computed(() => {
+  const days = store.streak
+  if (!days) return 'Comece sua sequência'
+  return days === 1 ? '1 dia seguido' : `${days} dias seguidos`
+})
+
+/** Últimos 7 dias, terminando hoje */
+const week = computed(() => {
+  const todayDay = dayKey()
+  const read = new Set(store.readingDays)
+  const names = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
+  return lastDays(7, todayDay).map(key => {
+    const [year, month, day] = key.split('-').map(Number)
+    const name = names[new Date(year, month - 1, day).getDay()]
+    return { key, name, letter: name[0].toUpperCase(), read: read.has(key), today: key === todayDay }
+  })
 })
 
 /** Última passagem lida (o botão leva direto a ela) */

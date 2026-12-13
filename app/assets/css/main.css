@@ -250,6 +250,22 @@
     @apply rounded-xl border border-gray-300 px-4 py-2 select-none dark:border-gray-600 old:border-brown-300;
   }
 
+  .streak-card {
+    @apply rounded-2xl border border-gray-300 bg-gray-200 px-4 py-3 shadow-xs select-none dark:border-gray-600 dark:bg-gray-700 old:border-brown-300 old:bg-brown-200;
+  }
+
+  .streak-day {
+    @apply flex size-8 items-center justify-center rounded-full bg-gray-300 text-xs font-semibold text-gray-600 dark:bg-gray-600 dark:text-gray-300 old:bg-brown-300 old:text-brown-700;
+  }
+
+  .streak-day-read {
+    @apply bg-orange-500 text-white dark:bg-orange-500 dark:text-white old:bg-orange-600 old:text-white;
+  }
+
+  .streak-day-today {
+    @apply ring-2 ring-orange-500 ring-inset;
+  }
+
   .continue-card {
     @apply flex items-center justify-between gap-3 rounded-2xl border border-gray-300 bg-gray-200 px-4 py-3 shadow-xs select-none dark:border-gray-600 dark:bg-gray-700 old:border-brown-300 old:bg-brown-200;
   }
