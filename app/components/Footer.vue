@@ -4,7 +4,7 @@
       v-for="item in menu"
       :key="item.link"
       class="footer-btn"
-      :class="{ 'footer-btn-active': item.link === route.path }"
+      :class="{ 'footer-btn-active': isActive(item.link) }"
       :aria-label="item.name"
       :title="item.name"
       @click.prevent="navigate(item.link)"
@@ -19,6 +19,8 @@ import { useBibleStore } from '~/stores/bible'
 
 const store = useBibleStore()
 const route = useRoute()
+const router = useRouter()
+const { findBook } = useBooks()
 
 const menu = [
   { name: 'Início', link: '/', icon: 'home' },
@@ -28,13 +30,21 @@ const menu = [
   { name: 'Configurações', link: '/settings', icon: 'cog-8-tooth' }
 ]
 
+const inBible = computed(() => route.path === '/bible' || route.path.startsWith('/bible/'))
+
+const isActive = link => (link === '/bible' ? inBible.value : link === route.path)
+
 const navigate = link => {
-  // Tocar em "Bíblia" estando nela volta um nível (capítulo → livro → lista)
-  if (route.path === '/bible' && link === '/bible') {
-    if (store.book && store.chapter) store.setChapter(null)
-    else if (store.book) store.setBook(null)
-    return
-  }
-  navigateTo(link)
+  if (link !== '/bible') return navigateTo(link)
+
+  // Fora da Bíblia: volta para a última passagem lida
+  if (!inBible.value) return navigateTo(bibleUrl(findBook(store.book?.book_number), store.chapter))
+
+  // Dentro dela: sobe um nível (versículos → capítulos → livros)
+  const parts = [].concat(route.params.path || []).filter(Boolean)
+  if (!parts.length) return
+  const parent = parts.length >= 2 ? `/bible/${parts[0]}` : '/bible'
+  if (window.history.state?.back === parent) router.back()
+  else navigateTo(parent)
 }
 </script>

@@ -77,10 +77,9 @@ const reference = computed(() => {
 
 onMounted(async () => {
   try {
-    const { chapters } = await loadVersion(store.version)
     const ref = dailyRef.value
     const end = ref.verse_end || ref.verse
-    verses.value = (chapters.get(`${ref.book_number}:${ref.chapter}`) || []).filter(
+    verses.value = (await loadChapter(store.version, ref.book_number, ref.chapter)).filter(
       v => v.verse >= ref.verse && v.verse <= end
     )
   } finally {
@@ -95,8 +94,6 @@ const copyVerse = () => {
 
 const goToText = () => {
   const ref = dailyRef.value
-  store.openVerse(findBook(ref.book_number), verses.value[0])
-  verses.value.slice(1).forEach(v => store.setSearchVerse(v))
-  navigateTo('/bible')
+  navigateTo(bibleUrl(findBook(ref.book_number), ref.chapter, ref.verse_end ? `${ref.verse}-${ref.verse_end}` : ref.verse))
 }
 </script>

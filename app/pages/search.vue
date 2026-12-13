@@ -87,6 +87,7 @@ const searching = ref(false)
 const results = shallowRef([])
 const limit = ref(PAGE_SIZE)
 let index = null
+let indexVersion = null
 let timer = null
 
 const tooShort = computed(() => term.value.length > 0 && term.value.length < MIN_LENGTH)
@@ -95,8 +96,9 @@ const visibleResults = computed(() => results.value.slice(0, limit.value))
 
 /** Índice de texto puro e sem acentos (para encontrar "SENHOR" na ACF, por ex.) */
 const buildIndex = async () => {
-  if (index) return index
-  const { verses } = await loadVersion(store.version)
+  if (index && indexVersion === store.version) return index
+  const verses = await loadAllVerses(store.version)
+  indexVersion = store.version
   index = verses.map(verse => ({ verse, plain: normalizeForSearch(verseToPlain(verse.text)) }))
   return index
 }
@@ -144,7 +146,6 @@ onMounted(buildIndex)
 onBeforeUnmount(() => clearTimeout(timer))
 
 const goToText = verseItem => {
-  store.openVerse(findBook(verseItem.book_number), verseItem)
-  navigateTo('/bible')
+  navigateTo(bibleUrl(findBook(verseItem.book_number), verseItem.chapter, verseItem.verse))
 }
 </script>

@@ -46,7 +46,10 @@ const data = shallowRef(null)
 
 onMounted(async () => {
   try {
-    data.value = await loadVersion(store.version)
+    // Só os livros que têm favoritos
+    const bookNumbers = [...new Set(store.favoriteVerses.map(fav => fav.book_number))]
+    const loaded = await Promise.all(bookNumbers.map(book => loadBook(store.version, book).catch(() => null)))
+    data.value = new Map(bookNumbers.map((book, i) => [book, loaded[i]]))
   } finally {
     loading.value = false
   }
@@ -57,7 +60,7 @@ const favorites = computed(() => {
   if (!data.value) return []
   return [...store.favoriteVerses]
     .sort((a, b) => a.book_number - b.book_number || a.chapter - b.chapter || a.verse - b.verse)
-    .map(fav => (data.value.chapters.get(`${fav.book_number}:${fav.chapter}`) || []).find(v => v.verse === fav.verse))
+    .map(fav => data.value.get(fav.book_number)?.chapters.get(fav.chapter)?.find(v => v.verse === fav.verse))
     .filter(Boolean)
 })
 
@@ -65,7 +68,6 @@ const copyVerse = item =>
   copy(`"${verseToPlain(item.text)}" (${referenceName(item.book_number, item.chapter, item.verse)} ${store.version})`)
 
 const goToText = item => {
-  store.openVerse(findBook(item.book_number), item)
-  navigateTo('/bible')
+  navigateTo(bibleUrl(findBook(item.book_number), item.chapter, item.verse))
 }
 </script>

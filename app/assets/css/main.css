@@ -189,3 +189,23 @@
   opacity: 0;
   transform: translateY(-0.5rem);
 }
+
+/* Troca de capítulo: desliza para o lado do gesto */
+.slide-next-enter-active,
+.slide-next-leave-active,
+.slide-prev-enter-active,
+.slide-prev-leave-active {
+  transition: transform 0.18s ease, opacity 0.18s ease;
+}
+
+.slide-next-enter-from,
+.slide-prev-leave-to {
+  transform: translateX(2.5rem);
+  opacity: 0;
+}
+
+.slide-next-leave-to,
+.slide-prev-enter-from {
+  transform: translateX(-2.5rem);
+  opacity: 0;
+}

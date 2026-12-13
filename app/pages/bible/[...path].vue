@@ -1,0 +1,454 @@
+<template>
+  <div class="flex h-full flex-col overflow-hidden">
+    <Header class="flex items-center justify-between gap-2">
+      <button
+        class="flex min-w-0 items-center space-x-2 outline-hidden"
+        :class="view.book ? 'cursor-pointer' : 'cursor-default'"
+        @click.prevent="goUp"
+      >
+        <AppIcon v-if="view.book" name="arrow-long-left" class="size-5" />
+        <h1 class="truncate">{{ currentName }}</h1>
+      </button>
+      <Transition name="fade" mode="out-in">
+        <div v-if="view.book && view.chapter && selected.length" class="flex items-center space-x-3">
+          <button class="outline-hidden" title="Selecionar todos" @click.prevent="selectAllVerses">
+            <AppIcon name="select-all" class="size-5" />
+          </button>
+          <button class="outline-hidden" title="Copiar" @click.prevent="copySelected">
+            <AppIcon name="copy" class="size-5" />
+          </button>
+          <button class="outline-hidden" title="Favoritar" @click.prevent="favoriteSelected">
+            <AppIcon :name="store.isFavorite(selected[0]) ? 'bookmark-slash' : 'bookmark'" class="size-5" />
+          </button>
+          <button class="outline-hidden" title="Compartilhar" @click.prevent="shareSelected">
+            <AppIcon name="share" class="size-5" />
+          </button>
+          <button class="outline-hidden" title="Cancelar" @click.prevent="clearSelection">
+            <AppIcon name="x-mark" class="size-5" />
+          </button>
+        </div>
+        <span v-else-if="view.book && !view.chapter" class="text-sm font-normal whitespace-nowrap opacity-75">
+          {{ chapterCount }} capítulos
+        </span>
+        <button
+          v-else-if="!view.book"
+          class="outline-hidden"
+          :title="isGrid ? 'Mostrar em lista' : 'Mostrar em grade'"
+          :aria-label="isGrid ? 'Mostrar livros em lista' : 'Mostrar livros em grade'"
+          @click.prevent="store.setBooksLayout(isGrid ? 'list' : 'grid')"
+        >
+          <AppIcon :name="isGrid ? 'list-bullet' : 'squares-2x2'" class="size-5" />
+        </button>
+      </Transition>
+    </Header>
+
+    <!-- Localizador de livros / referências -->
+    <div v-if="!view.book" class="relative text-color">
+      <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+        <AppIcon name="magnifying-glass" class="size-5" />
+      </span>
+      <input
+        ref="locatorInput"
+        v-model="locator"
+        type="search"
+        class="input-field border-b-0"
+        placeholder="Localizar livro"
+        autocomplete="off"
+        enterkeyhint="go"
+        aria-label="Localizar livro"
+        @keydown.enter.prevent="openFirstResult"
+      >
+    </div>
+
+    <div
+      ref="scroller"
+      class="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto"
+      @touchstart.passive="onTouchStart"
+      @touchend.passive="onTouchEnd"
+    >
+      <Loading v-if="loading" />
+      <Transition v-else :name="transitionName" mode="out-in" appear @enter="restoreScroll" @after-enter="transitionName = 'fade'">
+        <div :key="viewKey" class="min-h-full">
+          <!-- Lista de livros -->
+          <template v-if="!view.book">
+            <template v-if="locator.trim()">
+              <div v-if="isGrid" class="grid grid-cols-2 gap-1.5 p-2 sm:grid-cols-3">
+                <button
+                  v-for="book in locatedBooks"
+                  :key="book.book_number"
+                  class="btn-tile"
+                  @click.prevent="selectBook(book)"
+                >{{ book.name }}</button>
+              </div>
+              <div v-else class="divider-y">
+                <button
+                  v-for="book in locatedBooks"
+                  :key="book.book_number"
+                  class="flex items-center justify-between p-2 text-left outline-hidden select-none"
+                  @click.prevent="selectBook(book)"
+                >
+                  <span>{{ book.name }}</span>
+                  <span class="text-sm text-muted">{{ book.book_number <= 460 ? 'Antigo' : 'Novo' }} Testamento</span>
+                </button>
+              </div>
+              <p v-if="!locatedBooks.length" class="p-2 text-center text-muted">
+                Nenhum livro encontrado
+              </p>
+            </template>
+            <div v-else class="flex flex-col">
+              <div v-for="testament in testaments" :key="testament.name" :class="isGrid ? 'flex flex-col' : 'divider-y'">
+                <h2 class="title sticky top-0 z-10">{{ testament.name }}</h2>
+                <div v-if="isGrid" class="grid grid-cols-2 gap-1.5 p-2 sm:grid-cols-3">
+                  <button
+                    v-for="book in testament.books"
+                    :key="book.book_number"
+                    class="btn-tile"
+                    @click.prevent="selectBook(book)"
+                  >{{ book.name }}</button>
+                </div>
+                <template v-else>
+                  <button
+                    v-for="book in testament.books"
+                    :key="book.book_number"
+                    class="p-2 text-left font-normal outline-hidden select-none"
+                    @click.prevent="selectBook(book)"
+                  >{{ book.name }}</button>
+                </template>
+              </div>
+            </div>
+          </template>
+
+          <!-- Capítulos -->
+          <div v-else-if="!view.chapter" class="grid grid-cols-5 gap-1.5 p-2 sm:grid-cols-8">
+            <button
+              v-for="chapter in chapterCount"
+              :key="chapter"
+              class="btn-tile"
+              @click.prevent="openChapter(chapter)"
+            >{{ chapter }}</button>
+          </div>
+
+          <!-- Versículos -->
+          <div v-else class="flex min-h-full flex-col">
+            <div class="mb-auto flex flex-col">
+              <div v-for="verseItem in chapterVerses" :key="verseItem.verse" class="flex flex-col">
+                <template v-for="(story, i) in storiesFor(verseItem)" :key="i">
+                  <span v-if="story.title" class="text-color-title mt-5 px-2 text-center font-bold select-none">
+                    {{ story.title }}
+                  </span>
+                  <span v-if="story.refs.length" class="cross-ref px-2">({{ story.refs.join('; ') }})</span>
+                </template>
+                <button
+                  v-show="verseItem.text !== ''"
+                  :id="`verse-${verseItem.verse}`"
+                  class="px-2 text-left outline-hidden transition duration-100 select-none"
+                  :class="{
+                    'selected-verse': isSelected(verseItem),
+                    'favorited-verse': store.isFavorite(verseItem)
+                  }"
+                  @click.prevent="toggleVerse(verseItem)"
+                >
+                  <span class="superscript">{{ verseItem.verse }}</span>
+                  {{ ' ' }}<span v-html="verseToHtml(verseItem.text)" />
+                </button>
+              </div>
+              <p class="mt-5 mb-2 px-2 text-center text-muted select-none">{{ copyright(store.version) }}</p>
+            </div>
+            <!-- Anterior/próximo: atravessa livros; desabilita só em Gênesis 1 e Apocalipse 22 -->
+            <div class="pointer-events-none sticky bottom-3 flex w-full items-center justify-between px-3 pt-2">
+              <button
+                class="btn-prev-next pointer-events-auto"
+                :disabled="!previousChapter"
+                :title="previousChapter?.label"
+                :aria-label="previousChapter ? `Capítulo anterior: ${previousChapter.label}` : 'Não há capítulo anterior'"
+                @click.prevent="goToChapter(previousChapter, 'prev')"
+              ><AppIcon name="chevron-left" class="size-5" /></button>
+              <button
+                class="btn-prev-next pointer-events-auto"
+                :disabled="!nextChapter"
+                :title="nextChapter?.label"
+                :aria-label="nextChapter ? `Próximo capítulo: ${nextChapter.label}` : 'Não há próximo capítulo'"
+                @click.prevent="goToChapter(nextChapter, 'next')"
+              ><AppIcon name="chevron-right" class="size-5" /></button>
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { useBibleStore } from '~/stores/bible'
+
+// Mesmo componente para /bible, /bible/joao, /bible/joao/3 e /bible/joao/3/16:
+// trocar de capítulo não recria a página (cabeçalho e rolagem ficam estáveis)
+definePageMeta({ key: () => 'bible' })
+
+const store = useBibleStore()
+const route = useRoute()
+const router = useRouter()
+const { books, findBookBySlug, copyright } = useBooks()
+const { copy } = useCopy()
+const toast = useToast()
+
+const loading = ref(true)
+const chapterIndex = shallowRef(new Map()) // livro → nº de capítulos
+const bookData = shallowRef(null)
+const selected = ref([])
+const locator = ref('')
+const scroller = ref(null)
+const transitionName = ref('fade')
+
+/** O que está na tela; só muda depois que os dados do livro chegam (sem piscar) */
+const view = shallowRef({ book: null, chapter: null, verses: '' })
+
+const isGrid = computed(() => store.booksLayout === 'grid')
+
+const testaments = [
+  { name: 'Antigo Testamento', books: books.filter(b => b.book_number <= 460) },
+  { name: 'Novo Testamento', books: books.filter(b => b.book_number > 460) }
+]
+
+/* ---------- Endereço → tela ---------- */
+const pathParts = computed(() => [].concat(route.params.path || []).filter(Boolean))
+
+let syncToken = 0
+const sync = async () => {
+  const token = ++syncToken
+  const [slug, chapterPart, versesPart = ''] = pathParts.value
+  const book = slug ? findBookBySlug(slug) : null
+  const chapter = chapterPart ? Number(chapterPart) : null
+
+  try {
+    const index = await loadIndex(store.version)
+    if (token !== syncToken) return
+
+    // Endereço inválido: volta para o nível válido mais próximo
+    if (slug && !book) return navigateTo('/bible', { replace: true })
+    const count = book ? index.get(book.book_number) || 0 : 0
+    if (chapterPart && (!Number.isInteger(chapter) || chapter < 1 || chapter > count)) {
+      return navigateTo(bibleUrl(book), { replace: true })
+    }
+
+    const data = chapter ? await loadBook(store.version, book.book_number) : bookData.value
+    if (token !== syncToken) return
+
+    const previous = view.value
+    chapterIndex.value = index
+    bookData.value = data
+    view.value = { book, chapter, verses: chapter ? versesPart : '' }
+
+    // Guarda a posição de leitura (o menu "Bíblia" volta para cá)
+    store.setBook(book || null)
+    store.setChapter(chapter || null)
+
+    // Mesmo capítulo com outros versículos (a transição não roda): rola até eles
+    if (previous.book === book && previous.chapter === chapter && versesPart) nextTick(restoreScroll)
+  } catch (error) {
+    console.error(error)
+    if (token === syncToken) toast.error('Não foi possível carregar a versão')
+  } finally {
+    if (token === syncToken) loading.value = false
+  }
+}
+
+watch([pathParts, () => store.version], sync, { immediate: true })
+
+/* ---------- Dados derivados ---------- */
+const chapterCount = computed(() => (view.value.book && chapterIndex.value.get(view.value.book.book_number)) || 0)
+
+const chapterVerses = computed(() => {
+  if (!bookData.value || !view.value.chapter) return []
+  return bookData.value.chapters.get(view.value.chapter) || []
+})
+
+const storiesFor = verseItem => {
+  const titles = bookData.value?.storiesByVerse.get(`${verseItem.chapter}:${verseItem.verse}`)
+  return titles ? titles.map(title => parseStoryTitle(title, books)).filter(s => s.title || s.refs.length) : []
+}
+
+const currentName = computed(() => {
+  const { book, chapter } = view.value
+  if (book && chapter) return `${book.name} ${chapter}`
+  if (book) return book.name
+  return 'Bíblia Sagrada'
+})
+
+const viewKey = computed(() => `${view.value.book?.book_number ?? 'books'}-${view.value.chapter ?? 'chapters'}`)
+
+/** Versículos do endereço (ex.: /bible/joao/3/16-18) já vêm selecionados */
+const linkedVerses = computed(() => {
+  const numbers = parseVerseList(view.value.verses)
+  return chapterVerses.value.filter(v => numbers.has(v.verse))
+})
+
+watch(view, () => {
+  selected.value = [...linkedVerses.value]
+})
+
+/* ---------- Navegação ---------- */
+const selectBook = book => {
+  locator.value = ''
+  navigateTo(bibleUrl(book))
+}
+
+const openChapter = chapter => navigateTo(bibleUrl(view.value.book, chapter))
+
+/** Sobe um nível (versículos → capítulos → livros). Usa o "voltar" quando ele leva ao mesmo lugar */
+const goUp = () => {
+  const { book, chapter } = view.value
+  if (!book) return
+  const parent = chapter ? bibleUrl(book) : '/bible'
+  if (window.history.state?.back === parent) router.back()
+  else navigateTo(parent)
+}
+
+const bookIndex = computed(() => books.findIndex(b => b.book_number === view.value.book?.book_number))
+
+const previousChapter = computed(() => {
+  const { book, chapter } = view.value
+  if (!book || !chapter) return null
+  if (chapter > 1) return { book, chapter: chapter - 1, label: `${book.name} ${chapter - 1}` }
+  const previous = books[bookIndex.value - 1]
+  if (!previous) return null
+  const last = chapterIndex.value.get(previous.book_number) || 1
+  return { book: previous, chapter: last, label: `${previous.name} ${last}` }
+})
+
+const nextChapter = computed(() => {
+  const { book, chapter } = view.value
+  if (!book || !chapter) return null
+  if (chapter < chapterCount.value) return { book, chapter: chapter + 1, label: `${book.name} ${chapter + 1}` }
+  const next = books[bookIndex.value + 1]
+  return next ? { book: next, chapter: 1, label: `${next.name} 1` } : null
+})
+
+const goToChapter = (target, direction) => {
+  if (!target) return
+  transitionName.value = direction === 'prev' ? 'slide-prev' : 'slide-next'
+  navigateTo(bibleUrl(target.book, target.chapter))
+}
+
+/* ---------- Arrastar para os lados troca de capítulo ---------- */
+let touch = null
+
+const onTouchStart = event => {
+  if (!view.value.chapter || event.touches.length !== 1) return (touch = null)
+  const { clientX, clientY } = event.touches[0]
+  touch = { x: clientX, y: clientY, time: Date.now() }
+}
+
+const onTouchEnd = event => {
+  if (!touch) return
+  const { clientX, clientY } = event.changedTouches[0]
+  const dx = clientX - touch.x
+  const dy = clientY - touch.y
+  const quick = Date.now() - touch.time < 700
+  touch = null
+  // Gesto claramente horizontal, para não confundir com a rolagem
+  if (!quick || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2) return
+  if (dx < 0) goToChapter(nextChapter.value, 'next')
+  else goToChapter(previousChapter.value, 'prev')
+}
+
+/**
+ * Sempre que o conteúdo muda (lista → capítulos → versículos) a rolagem volta
+ * para o topo — ou vai até os versículos do endereço (busca, favoritos, links).
+ */
+function restoreScroll() {
+  const el = scroller.value
+  if (!el) return
+  const first = linkedVerses.value[0]
+  const target = first ? document.getElementById(`verse-${first.verse}`) : null
+  if (target) el.scrollTo({ top: Math.max(target.offsetTop - 8, 0), behavior: 'smooth' })
+  else el.scrollTop = 0
+}
+
+/* ---------- Localizador ---------- */
+const compact = text => normalizeForSearch(text).replace(/[\s.]/g, '')
+
+const raw = text => text.toLowerCase().replace(/[\s.]/g, '')
+
+const matchBooks = query => {
+  const q = compact(query)
+  if (!q) return []
+  // Correspondência exata com acento tem prioridade ("Jo" → João, "Jó" → Jó)
+  const exact = books
+    .filter(b => compact(b.short_name) === q || compact(b.name) === q)
+    .sort((a, b) => Number(raw(b.short_name) === raw(query)) - Number(raw(a.short_name) === raw(query)))
+  const starts = books.filter(b => !exact.includes(b) && (compact(b.name).startsWith(q) || compact(b.short_name).startsWith(q)))
+  const contains = books.filter(b => !exact.includes(b) && !starts.includes(b) && compact(b.name).includes(q))
+  return [...exact, ...starts, ...contains]
+}
+
+// Apenas livros: a busca de versículos e textos fica em /search
+const locatedBooks = computed(() => matchBooks(locator.value.trim()))
+
+const openFirstResult = () => {
+  if (locatedBooks.value.length) selectBook(locatedBooks.value[0])
+}
+
+/* ---------- Seleção ---------- */
+const keyOf = v => `${v.book_number}:${v.chapter}:${v.verse}`
+const selectedKeys = computed(() => new Set(selected.value.map(keyOf)))
+const isSelected = verseItem => selectedKeys.value.has(keyOf(verseItem))
+
+const toggleVerse = verseItem => {
+  if (isSelected(verseItem)) selected.value = selected.value.filter(v => keyOf(v) !== keyOf(verseItem))
+  else selected.value = [...selected.value, verseItem]
+}
+
+const selectAllVerses = () => {
+  const all = chapterVerses.value.filter(v => v.text !== '')
+  selected.value = selected.value.length === all.length ? [] : [...all]
+}
+
+const clearSelection = () => {
+  selected.value = []
+  // Tira os versículos do endereço, para não voltarem selecionados
+  if (view.value.verses) router.replace(bibleUrl(view.value.book, view.value.chapter))
+}
+
+const sortedSelection = () => [...selected.value].sort((a, b) => a.verse - b.verse)
+
+/** Texto limpo (sem nenhuma tag) dos versículos selecionados */
+const selectionText = () => {
+  const verses = sortedSelection()
+  const text = verses.length === 1
+    ? verseToPlain(verses[0].text)
+    : verses.map(v => `${v.verse} ${verseToPlain(v.text)}`).join(' ')
+  return { verses, text }
+}
+
+const copySelected = async () => {
+  const { verses, text } = selectionText()
+  const ok = await copy(`"${text}" (${currentName.value}:${versesReference(verses)} ${store.version})`)
+  if (ok) clearSelection()
+}
+
+const shareSelected = async () => {
+  const { verses, text } = selectionText()
+  const label = `${currentName.value}:${versesReference(verses)}`
+  const url = window.location.origin + bibleUrl(view.value.book, view.value.chapter, versesReference(verses, ','))
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: label, text: `"${text}" (${label} ${store.version})`, url })
+      clearSelection()
+    } catch (error) {
+      if (error?.name !== 'AbortError') console.error('Erro ao compartilhar:', error)
+    }
+  } else {
+    // Sem Web Share API (ex.: desktop): copia o link
+    if (await copy(url, 'Link copiado')) clearSelection()
+  }
+}
+
+const favoriteSelected = () => {
+  const wasFavorite = store.isFavorite(selected.value[0])
+  store.toggleFavoriteVerse(selected.value)
+  toast.success(wasFavorite ? 'Removido dos favoritos' : 'Adicionado aos favoritos')
+  clearSelection()
+}
+</script>

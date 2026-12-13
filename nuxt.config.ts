@@ -28,6 +28,16 @@ export default defineNuxtConfig({
     '/manifest.webmanifest': { headers: { 'cache-control': 'public, max-age=0, must-revalidate' } }
   },
 
+  nitro: {
+    // App de página única: na Vercel, /bible/<livro>/<capítulo>/<versículos> não existem
+    // como arquivo — todos abrem o app (200.html), que lê a passagem do endereço
+    vercel: {
+      config: {
+        routes: [{ src: '^/bible(?:/.*)?$', dest: '/200.html' }]
+      }
+    }
+  },
+
   vite: {
     plugins: [tailwindcss()]
   },
@@ -78,7 +88,7 @@ export default defineNuxtConfig({
           handler: 'StaleWhileRevalidate',
           options: {
             cacheName: 'bible-data',
-            expiration: { maxEntries: 20 }
+            expiration: { maxEntries: 400 }
           }
         }
       ]

@@ -37,33 +37,21 @@ const { findBook } = useBooks()
 const { copy } = useCopy()
 
 const loading = ref(true)
-const data = shallowRef(null)
+const chapterVerses = shallowRef([])
 
 const book = computed(() => findBook(route.query.book))
 const chapter = computed(() => Number(route.query.chapter))
 
-/** "1-3,5" → [1, 2, 3, 5] */
-const verseNumbers = computed(() => {
-  const raw = String(route.query.verse || '')
-  const numbers = new Set()
-  for (const part of raw.split(',').map(p => p.trim()).filter(Boolean)) {
-    const [start, end] = part.split('-').map(Number)
-    if (!start) continue
-    for (let n = start; n <= (end && end >= start ? Math.min(end, start + 200) : start); n++) numbers.add(n)
-  }
-  return numbers
-})
+/** Links antigos (/shared?book=…&chapter=…&verse=1-3,5) continuam funcionando */
+const verseNumbers = computed(() => parseVerseList(route.query.verse))
 
-const verses = computed(() => {
-  if (!data.value || !book.value || !chapter.value) return []
-  return (data.value.chapters.get(`${book.value.book_number}:${chapter.value}`) || []).filter(v => verseNumbers.value.has(v.verse))
-})
+const verses = computed(() => chapterVerses.value.filter(v => verseNumbers.value.has(v.verse)))
 
 const reference = computed(() => (book.value ? `${book.value.name} ${chapter.value}:${versesReference(verses.value)}` : ''))
 
 onMounted(async () => {
   try {
-    data.value = await loadVersion(store.version)
+    if (book.value && chapter.value) chapterVerses.value = await loadChapter(store.version, book.value.book_number, chapter.value)
   } finally {
     loading.value = false
   }
@@ -77,7 +65,6 @@ const copyVerses = () => {
 }
 
 const goToText = item => {
-  store.openVerse(book.value, item)
-  navigateTo('/bible')
+  navigateTo(bibleUrl(book.value, chapter.value, item.verse))
 }
 </script>

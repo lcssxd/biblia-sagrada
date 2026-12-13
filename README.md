@@ -16,7 +16,10 @@ O aplicativo da Bíblia Sagrada oferece várias funcionalidades úteis, incluind
 - Retorno automático para o último livro e/ou capítulo visto.
 - Versículo do dia.
 - Progressive Web Apps (PWA) com aviso de nova versão e botão "Atualizar".
-- Localizador de livros.
+- Localizador de livros, com lista ou grade.
+- Endereço próprio para cada passagem (ex.: `/bible/joao/3/16`), pronto para compartilhar.
+- Arrastar para os lados troca de capítulo.
+- Textos carregados por livro: abrir um capítulo baixa só o livro dele.
 - Busca sem diferenciar acentos, com filtro por testamento.
 - Marcações de cada tradução exibidas corretamente; cópia apenas do texto.
 

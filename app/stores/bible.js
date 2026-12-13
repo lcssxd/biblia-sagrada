@@ -34,7 +34,6 @@ export const useBibleStore = defineStore('bible', {
     book: null,
     chapter: null,
     favoriteVerses: [],
-    searchVerse: [],
     installAppButton: true,
     booksLayout: 'list'
   }),
@@ -118,14 +117,6 @@ export const useBibleStore = defineStore('bible', {
       localStorage.setItem('favoriteVerses', JSON.stringify(this.favoriteVerses))
     },
 
-    setSearchVerse(payload) {
-      if (Array.isArray(payload) && payload.length === 0) {
-        this.searchVerse = []
-      } else {
-        this.searchVerse.push(payload)
-      }
-    },
-
     setInstallButton(payload) {
       this.installAppButton = payload
     },
@@ -146,14 +137,6 @@ export const useBibleStore = defineStore('bible', {
       }
       Array.isArray(verseItem) ? verseItem.forEach(toggle) : toggle(verseItem)
       this.setFavoriteVerses(updated)
-    },
-
-    /** Abre um versículo na tela da Bíblia (usado por busca, favoritos, etc.) */
-    openVerse(book, verseItem) {
-      this.setSearchVerse([])
-      this.setBook(book)
-      this.setChapter(verseItem.chapter)
-      this.setSearchVerse(verseItem)
     }
   }
 })

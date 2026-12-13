@@ -65,6 +65,10 @@ const changelog = [
   'Busca ignora acentos e permite filtrar por testamento',
   'Versículo do dia selecionado para cada data, incluindo datas especiais',
   'Navegação entre capítulos continua no livro seguinte/anterior',
+  'Cada passagem tem seu próprio endereço (ex.: /bible/joao/3/16), pronto para compartilhar',
+  'Arraste para os lados para trocar de capítulo; o "voltar" do celular volta pelo caminho percorrido',
+  'Abertura mais rápida: cada livro é baixado só quando é lido',
+  'Livros em lista ou em grade',
   'Configurações reorganizadas com pré-visualização da fonte e verificação de atualizações'
 ]
 

@@ -161,3 +161,15 @@ export function versesReference(verses, separator = ', ') {
   }
   return groups.map(g => (g.length > 1 ? `${g[0]}-${g[g.length - 1]}` : `${g[0]}`)).join(separator)
 }
+
+/** "1-3,5" → Set {1, 2, 3, 5} (usado nos endereços /bible/livro/cap/versículos) */
+export function parseVerseList(raw) {
+  const numbers = new Set()
+  for (const part of String(raw || '').split(',').map(p => p.trim()).filter(Boolean)) {
+    const [start, end] = part.split('-').map(Number)
+    if (!Number.isInteger(start) || start < 1) continue
+    const last = Number.isInteger(end) && end >= start ? Math.min(end, start + 200) : start
+    for (let n = start; n <= last; n++) numbers.add(n)
+  }
+  return numbers
+}

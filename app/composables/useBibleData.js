@@ -1,6 +1,14 @@
 import books from '~/assets/json/books.json'
 import db from '~/assets/json/db.json'
 
+/**
+ * Dados das versões, divididos para carregar só o necessário:
+ *   /data/versions/<V>/index.json        → { chapters: { <livro>: <nº de capítulos> } }
+ *   /data/versions/<V>/<livro>.json      → { chapters: { <cap>: [[versículo, texto], …] },
+ *                                            stories: [[cap, versículo, título], …] }
+ * Abrir um capítulo baixa só o livro dele; a busca baixa todos (uma vez).
+ */
+
 // Cache em memória compartilhado entre as páginas (evita baixar/parsear de novo)
 const cache = new Map()
 
@@ -10,50 +18,80 @@ const fetchJSON = async url => {
   return response.json()
 }
 
-/** Versões sem títulos de seção */
-const versionsWithoutStories = ['ACF']
+const cached = (key, load) => {
+  if (cache.has(key)) return cache.get(key)
+  const promise = load()
+  cache.set(key, promise)
+  promise.catch(() => cache.delete(key))
+  return promise
+}
 
-/**
- * Carrega os versículos (e títulos) de uma versão.
- * Retorna também um índice por livro/capítulo para consultas rápidas.
- */
-export function loadVersion(version) {
-  if (cache.has(version)) return cache.get(version)
+/** Nº de capítulos de cada livro: Map(livro → capítulos) */
+export function loadIndex(version) {
+  return cached(`${version}:index`, async () => {
+    const { chapters } = await fetchJSON(`/data/versions/${version}/index.json`)
+    return new Map(Object.entries(chapters).map(([book, count]) => [Number(book), count]))
+  })
+}
 
-  const promise = (async () => {
-    const base = `/data/versions/${version}`
-    const [verses, stories] = await Promise.all([
-      fetchJSON(`${base}/verses.json`),
-      versionsWithoutStories.includes(version) ? Promise.resolve([]) : fetchJSON(`${base}/stories.json`).catch(() => [])
-    ])
+/** Um livro: Map(capítulo → versículos) e Map("cap:versículo" → títulos) */
+export function loadBook(version, bookNumber) {
+  const book = Number(bookNumber)
+  return cached(`${version}:${book}`, async () => {
+    const raw = await fetchJSON(`/data/versions/${version}/${book}.json`)
 
-    const chapters = new Map() // "book:chapter" → versículos
-    const chapterCount = new Map() // book → nº de capítulos
-    for (const verse of verses) {
-      const key = `${verse.book_number}:${verse.chapter}`
-      if (!chapters.has(key)) chapters.set(key, [])
-      chapters.get(key).push(verse)
-      chapterCount.set(verse.book_number, Math.max(chapterCount.get(verse.book_number) || 0, verse.chapter))
+    const chapters = new Map()
+    for (const [chapter, verses] of Object.entries(raw.chapters)) {
+      chapters.set(Number(chapter), verses.map(([verse, text]) => ({ book_number: book, chapter: Number(chapter), verse, text })))
     }
 
-    const storiesByVerse = new Map() // "book:chapter:verse" → títulos
-    for (const story of stories) {
-      const key = `${story.book_number}:${story.chapter}:${story.verse}`
+    const storiesByVerse = new Map()
+    for (const [chapter, verse, title] of raw.stories) {
+      const key = `${chapter}:${verse}`
       if (!storiesByVerse.has(key)) storiesByVerse.set(key, [])
       const list = storiesByVerse.get(key)
-      if (!list.includes(story.title)) list.push(story.title)
+      if (!list.includes(title)) list.push(title)
     }
 
-    return { verses, chapters, chapterCount, storiesByVerse }
-  })()
+    return { chapters, storiesByVerse }
+  })
+}
 
-  cache.set(version, promise)
-  promise.catch(() => cache.delete(version))
-  return promise
+/** Versículos de um capítulo */
+export async function loadChapter(version, bookNumber, chapter) {
+  const { chapters } = await loadBook(version, bookNumber)
+  return chapters.get(Number(chapter)) || []
+}
+
+/** Todos os versículos da versão, na ordem bíblica (usado pela busca) */
+export function loadAllVerses(version) {
+  return cached(`${version}:all`, async () => {
+    const all = await Promise.all(books.map(book => loadBook(version, book.book_number)))
+    return all.flatMap(({ chapters }) => [...chapters.values()].flat())
+  })
+}
+
+/** Endereço amigável do livro: "João" → "joao", "1 Coríntios" → "1corintios" */
+export const bookSlug = book =>
+  book.name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
+
+const booksBySlug = new Map(books.map(book => [bookSlug(book), book]))
+
+/**
+ * Endereço de uma passagem: /bible/joao/3/16 (versículos: "16", "16-18" ou "1,3")
+ */
+export function bibleUrl(book, chapter, verses) {
+  if (!book) return '/bible'
+  let url = `/bible/${bookSlug(book)}`
+  if (chapter) url += `/${chapter}`
+  if (chapter && verses) url += `/${verses}`
+  return url
 }
 
 export function useBooks() {
   const findBook = bookNumber => books.find(book => book.book_number === Number(bookNumber))
+
+  const findBookBySlug = slug => booksBySlug.get(String(slug || '').toLowerCase())
 
   const referenceName = (bookNumber, chapter, verse) => {
     const book = findBook(bookNumber)
@@ -66,5 +104,5 @@ export function useBooks() {
     return info ? `${info.copyright} Todos os direitos reservados.` : ''
   }
 
-  return { books, db, findBook, referenceName, copyright }
+  return { books, db, findBook, findBookBySlug, referenceName, copyright }
 }
