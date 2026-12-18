@@ -2,97 +2,122 @@
   <div class="flex h-full flex-col overflow-hidden">
     <Header class="flex items-center justify-between">
       <h1>Versículo do Dia</h1>
-      <div v-if="verses.length" class="flex items-center gap-1">
-        <button class="icon-btn" aria-label="Compartilhar como imagem" title="Compartilhar como imagem" @click.prevent="imageSheet = true">
-          <AppIcon name="photo" class="size-5" />
+      <div class="flex items-center gap-1">
+        <!-- Dias seguidos: toque para ver a semana -->
+        <button
+          class="streak-btn"
+          :class="{ 'streak-btn-on': store.readToday }"
+          :aria-label="`${streakText}. Ver sequência de leitura`"
+          :title="streakText"
+          @click.prevent="streakSheet = true"
+        >
+          <AppIcon name="fire" class="size-5" />
+          <span class="tabular-nums">{{ store.streak }}</span>
         </button>
-        <button class="icon-btn" aria-label="Copiar" title="Copiar" @click.prevent="copyVerse">
-          <AppIcon name="copy" class="size-5" />
-        </button>
+        <template v-if="verses.length">
+          <button class="icon-btn" aria-label="Compartilhar como imagem" title="Compartilhar como imagem" @click.prevent="imageSheet = true">
+            <AppIcon name="photo" class="size-5" />
+          </button>
+          <button class="icon-btn" aria-label="Copiar" title="Copiar" @click.prevent="copyVerse">
+            <AppIcon name="copy" class="size-5" />
+          </button>
+        </template>
       </div>
     </Header>
     <div class="relative min-h-0 flex-1">
       <Loading v-if="loading" />
-      <div v-else class="flex h-full items-center justify-center">
-        <div
-          v-if="verses.length"
-          class="flex size-full min-h-0 flex-col text-gray-700 dark:text-gray-100 old:text-brown-700"
-        >
-          <!-- Data e referência ficam fixas; apenas o texto rola -->
-          <div class="shrink-0 space-y-1 px-6 pt-4 pb-2">
-            <span class="block text-sm text-muted select-none">{{ todayLabel }}</span>
-            <span class="block font-semibold select-none">{{ reference }} {{ store.version }}</span>
+      <div v-else class="flex size-full min-h-0 flex-col text-gray-700 dark:text-gray-100 old:text-brown-700">
+        <!-- Data (com navegação entre os dias) e referência ficam fixas; apenas o texto rola -->
+        <div class="shrink-0 space-y-1 px-6 pt-3 pb-2">
+          <div class="-ml-2 flex items-center gap-1 select-none">
+            <button
+              class="day-nav-btn"
+              :disabled="!canGoBack"
+              aria-label="Versículo do dia anterior"
+              title="Dia anterior"
+              @click.prevent="changeDay(-1)"
+            ><AppIcon name="chevron-left" class="size-4" /></button>
+            <span class="min-w-0 truncate text-sm text-muted" aria-live="polite">{{ dayLabel }}</span>
+            <button
+              class="day-nav-btn"
+              :disabled="isToday"
+              aria-label="Versículo do dia seguinte"
+              title="Dia seguinte"
+              @click.prevent="changeDay(1)"
+            ><AppIcon name="chevron-right" class="size-4" /></button>
+            <button v-if="!isToday" class="ml-auto shrink-0 chip" @click.prevent="day = todayKey">Hoje</button>
           </div>
-          <div class="min-h-0 flex-1 overflow-y-auto px-6 pb-4">
-            <button class="text-left select-none" @click.prevent="goToText">
-              <span class="leading-10 tracking-wide">
-                <template v-for="item in verses" :key="item.verse">
-                  <span v-if="verses.length > 1" class="superscript">{{ item.verse }}</span>
-                  <span v-html="verseToHtml(item.text)" />{{ ' ' }}
-                </template>
-              </span>
-            </button>
-          </div>
-          <div class="shrink-0 space-y-2 px-4 pt-2 pb-4">
-            <!-- Sequência de dias lendo o versículo do dia -->
-            <div class="streak-card" role="group" aria-label="Sequência de leitura">
-              <div class="flex items-center gap-3">
-                <span class="streak-flame" :class="{ 'streak-flame-on': store.readToday }">
-                  <AppIcon name="fire" class="size-6" />
-                </span>
-                <span class="min-w-0 flex-1">
-                  <span v-if="store.streak" class="flex items-baseline gap-1.5">
-                    <strong class="text-2xl leading-none">{{ store.streak }}</strong>
-                    <span class="text-sm font-semibold whitespace-nowrap">{{ store.streak === 1 ? 'dia seguido' : 'dias seguidos' }}</span>
-                  </span>
-                  <span v-else class="block font-semibold">Comece hoje</span>
-                  <span class="mt-0.5 block truncate text-sm text-muted">
-                    {{ store.readToday ? 'Leitura de hoje feita' : 'Ainda não leu hoje' }}
-                  </span>
-                </span>
-                <span v-if="store.bestStreak > 1" class="streak-best">
-                  <span class="block text-[0.65rem] tracking-wide uppercase">Recorde</span>
-                  <strong class="block text-base leading-tight">{{ store.bestStreak }}</strong>
-                </span>
-              </div>
-              <ol class="mt-3 grid grid-cols-7 gap-1" aria-label="Esta semana">
-                <li
-                  v-for="day in week"
-                  :key="day.key"
-                  class="flex flex-col items-center gap-1"
-                  :aria-label="`${day.today ? 'Hoje' : day.name}, dia ${day.number}: ${day.read ? 'lido' : day.future ? 'ainda não chegou' : 'não lido'}`"
-                >
-                  <span class="text-[0.7rem] font-semibold" :class="day.today ? 'text-orange-600 dark:text-orange-400 old:text-orange-700' : 'text-muted'" aria-hidden="true">
-                    {{ day.letter }}
-                  </span>
-                  <span
-                    class="streak-day"
-                    :class="{ 'streak-day-read': day.read, 'streak-day-today': day.today && !day.read, 'streak-day-future': day.future }"
-                    aria-hidden="true"
-                  >
-                    <AppIcon v-if="day.read" name="check" class="size-4" />
-                    <template v-else>{{ day.number }}</template>
-                  </span>
-                </li>
-              </ol>
-            </div>
-            <!-- Continuar de onde parou -->
-            <NuxtLink
-              v-if="lastRead" :to="lastRead.url" class="continue-card">
-              <span class="min-w-0">
-                <span class="block text-sm text-muted">Continuar lendo</span>
-                <span class="block truncate font-semibold">{{ lastRead.label }}</span>
-              </span>
-              <AppIcon name="arrow-right" class="size-5 shrink-0" />
-            </NuxtLink>
-          </div>
+          <span v-if="verses.length" class="block font-semibold select-none">{{ reference }} {{ store.version }}</span>
         </div>
-        <p v-else class="text-color select-none">Nenhum versículo encontrado</p>
+        <div v-if="verses.length" class="min-h-0 flex-1 overflow-y-auto px-6 pb-4">
+          <button class="text-left select-none" @click.prevent="goToText">
+            <span class="leading-10 tracking-wide">
+              <template v-for="item in verses" :key="item.verse">
+                <span v-if="verses.length > 1" class="superscript">{{ item.verse }}</span>
+                <span v-html="verseToHtml(item.text)" />{{ ' ' }}
+              </template>
+            </span>
+          </button>
+        </div>
+        <p v-else class="flex-1 px-6 pt-4 text-color select-none">Nenhum versículo encontrado</p>
+        <!-- Continuar de onde parou -->
+        <div v-if="lastRead" class="shrink-0 px-4 pt-2 pb-4">
+          <NuxtLink :to="lastRead.url" class="continue-card">
+            <span class="min-w-0">
+              <span class="block text-sm text-muted">Continuar lendo</span>
+              <span class="block truncate font-semibold">{{ lastRead.label }}</span>
+            </span>
+            <AppIcon name="arrow-right" class="size-5 shrink-0" />
+          </NuxtLink>
+        </div>
       </div>
     </div>
 
     <BottomSheet :open="imageSheet" title="Compartilhar como imagem" @close="imageSheet = false">
       <ImageFormatOptions @select="shareAsImage" />
+    </BottomSheet>
+
+    <!-- Sequência de leitura -->
+    <BottomSheet :open="streakSheet" title="Sequência de leitura" @close="streakSheet = false">
+      <div class="flex items-center gap-3">
+        <span class="streak-flame" :class="{ 'streak-flame-on': store.readToday }">
+          <AppIcon name="fire" class="size-6" />
+        </span>
+        <span class="min-w-0 flex-1">
+          <span v-if="store.streak" class="flex items-baseline gap-1.5">
+            <strong class="text-2xl leading-none">{{ store.streak }}</strong>
+            <span class="font-semibold">{{ store.streak === 1 ? 'dia seguido' : 'dias seguidos' }}</span>
+          </span>
+          <span v-else class="block font-semibold">Comece hoje</span>
+          <span class="mt-0.5 block text-sm text-muted">
+            {{ store.readToday ? 'Leitura de hoje feita' : 'Ainda não leu hoje' }}
+          </span>
+        </span>
+      </div>
+      <ol class="mt-4 grid grid-cols-7 gap-1" aria-label="Esta semana">
+        <li
+          v-for="item in week"
+          :key="item.key"
+          class="flex flex-col items-center gap-1"
+          :aria-label="`${item.today ? 'Hoje' : item.name}, dia ${item.number}: ${item.read ? 'lido' : item.future ? 'ainda não chegou' : 'não lido'}`"
+        >
+          <span class="text-[0.7rem] font-semibold" :class="item.today ? 'text-orange-600 dark:text-orange-400 old:text-orange-700' : 'text-muted'" aria-hidden="true">
+            {{ item.letter }}
+          </span>
+          <span
+            class="streak-day"
+            :class="{ 'streak-day-read': item.read, 'streak-day-today': item.today && !item.read, 'streak-day-future': item.future }"
+            aria-hidden="true"
+          >
+            <AppIcon v-if="item.read" name="check" class="size-4" />
+            <template v-else>{{ item.number }}</template>
+          </span>
+        </li>
+      </ol>
+      <p class="mt-4 text-sm text-muted">
+        <template v-if="store.bestStreak > 1">Seu recorde é de {{ store.bestStreak }} dias seguidos. </template>
+        A leitura conta quando você abre o versículo de hoje.
+      </p>
     </BottomSheet>
   </div>
 </template>
@@ -108,12 +133,29 @@ const toast = useToast()
 const loading = ref(true)
 const verses = ref([])
 
-const today = new Date()
+// Dia mostrado ("AAAA-MM-DD"): hoje, ou um dia anterior escolhido nas setas
+const todayKey = dayKey()
+const day = ref(todayKey)
+const isToday = computed(() => day.value === todayKey)
+const canGoBack = computed(() => day.value > FIRST_DAILY_DAY)
 
-const dateText = today.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
-const todayLabel = dateText.charAt(0).toUpperCase() + dateText.slice(1)
+const dateOf = key => {
+  const [year, month, date] = key.split('-').map(Number)
+  return new Date(year, month - 1, date)
+}
 
-const dailyRef = computed(() => dailyVerseRef(today))
+const changeDay = amount => {
+  const next = addDays(day.value, amount)
+  if (next > todayKey || next < FIRST_DAILY_DAY) return
+  day.value = next
+}
+
+const dayLabel = computed(() => {
+  const text = dateOf(day.value).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
+  return text.charAt(0).toUpperCase() + text.slice(1)
+})
+
+const dailyRef = computed(() => dailyVerseRef(dateOf(day.value)))
 
 const reference = computed(() => {
   const ref = dailyRef.value
@@ -121,25 +163,35 @@ const reference = computed(() => {
   return referenceName(ref.book_number, ref.chapter, verse)
 })
 
-onMounted(async () => {
+/** Carrega o versículo do dia mostrado (ignora respostas de um dia já trocado) */
+let request = 0
+const load = async () => {
+  const current = ++request
+  const ref = dailyRef.value
+  const end = ref.verse_end || ref.verse
   try {
-    const ref = dailyRef.value
-    const end = ref.verse_end || ref.verse
-    verses.value = (await loadChapter(store.version, ref.book_number, ref.chapter)).filter(
-      v => v.verse >= ref.verse && v.verse <= end
-    )
+    const chapter = await loadChapter(store.version, ref.book_number, ref.chapter)
+    if (current === request) verses.value = chapter.filter(v => v.verse >= ref.verse && v.verse <= end)
+  } catch {
+    if (current === request) verses.value = []
   } finally {
-    loading.value = false
+    if (current === request) loading.value = false
   }
-  // Conta a leitura depois de alguns segundos com o versículo na tela
-  if (verses.value.length) readTimer = setTimeout(markRead, 3000)
+}
+
+watch(day, load)
+
+onMounted(async () => {
+  await load()
+  // Conta a leitura depois de alguns segundos com o versículo de hoje na tela
+  readTimer = setTimeout(markRead, 3000)
 })
 
 let readTimer = null
 onBeforeUnmount(() => clearTimeout(readTimer))
 
 const markRead = () => {
-  if (document.visibilityState !== 'visible') {
+  if (document.visibilityState !== 'visible' || !isToday.value || !verses.value.length) {
     readTimer = setTimeout(markRead, 3000)
     return
   }
@@ -148,19 +200,26 @@ const markRead = () => {
   toast.success(days > 1 ? `Leitura registrada · ${days} dias seguidos` : 'Leitura de hoje registrada')
 }
 
+const streakSheet = ref(false)
+
+const streakText = computed(() => {
+  const days = store.streak
+  if (!days) return 'Nenhum dia seguido'
+  return days === 1 ? '1 dia seguido' : `${days} dias seguidos`
+})
+
 /** Semana atual, de domingo a sábado */
 const week = computed(() => {
-  const todayDay = dayKey()
   const read = new Set(store.readingDays)
   const names = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
-  return weekOf(todayDay).map((key, index) => ({
+  return weekOf(todayKey).map((key, index) => ({
     key,
     name: names[index],
     letter: names[index][0].toUpperCase(),
     number: Number(key.slice(8)),
     read: read.has(key),
-    today: key === todayDay,
-    future: key > todayDay
+    today: key === todayKey,
+    future: key > todayKey
   }))
 })
 
@@ -184,7 +243,7 @@ const shareAsImage = format => {
     theme: store.appliedTheme,
     fontFamily: fontFamily.value,
     format,
-    fileName: `versiculo-do-dia-${format}.png`
+    fileName: `versiculo-do-dia-${day.value}-${format}.png`
   })
 }
 

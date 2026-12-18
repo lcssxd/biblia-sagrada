@@ -1,6 +1,9 @@
 import { dayKey } from './readingStreak'
 import dailyVerses from '~/assets/json/verse-of-the-day.json'
 
+/** Primeiro dia da lista (não dá para voltar antes dele) */
+export const FIRST_DAILY_DAY = Object.keys(dailyVerses).sort()[0]
+
 /**
  * Versículo do dia: lista selecionada por data (inclui datas especiais como
  * Natal, Páscoa e Ano Novo). Fora do período da lista, repete o ciclo

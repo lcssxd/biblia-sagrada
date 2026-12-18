@@ -250,8 +250,17 @@
     @apply rounded-xl border border-gray-300 px-4 py-2 select-none dark:border-gray-600 old:border-brown-300;
   }
 
-  .streak-card {
-    @apply rounded-2xl border border-gray-300 bg-gray-200 px-4 py-3 shadow-xs select-none dark:border-gray-600 dark:bg-gray-700 old:border-brown-300 old:bg-brown-200;
+  /* Chama com os dias seguidos, no cabeçalho */
+  .streak-btn {
+    @apply flex h-9 shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-semibold select-none;
+  }
+
+  .streak-btn-on svg {
+    @apply text-orange-600 dark:text-orange-400 old:text-orange-200;
+  }
+
+  .day-nav-btn {
+    @apply flex size-8 shrink-0 items-center justify-center rounded-lg select-none disabled:opacity-30;
   }
 
   .streak-flame {
@@ -260,10 +269,6 @@
 
   .streak-flame-on {
     @apply bg-orange-100 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400 old:bg-orange-100 old:text-orange-700;
-  }
-
-  .streak-best {
-    @apply shrink-0 rounded-xl bg-gray-300/70 px-2 py-1 text-center text-gray-600 dark:bg-gray-600/70 dark:text-gray-200 old:bg-brown-300/70 old:text-brown-700;
   }
 
   .streak-day {
