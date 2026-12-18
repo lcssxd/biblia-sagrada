@@ -256,7 +256,12 @@
   }
 
   .streak-btn-on svg {
-    @apply text-orange-600 dark:text-orange-400 old:text-orange-200;
+    @apply text-amber-500 dark:text-amber-400 old:text-amber-300;
+  }
+
+  /* Mesma altura das setas, para a linha da data não mudar de tamanho */
+  .day-today-btn {
+    @apply ml-auto flex h-8 shrink-0 items-center rounded-full border border-current/30 px-3 text-sm leading-none select-none;
   }
 
   .day-nav-btn {
@@ -268,7 +273,7 @@
   }
 
   .streak-flame-on {
-    @apply bg-orange-100 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400 old:bg-orange-100 old:text-orange-700;
+    @apply bg-amber-100 text-amber-600 dark:bg-amber-400/20 dark:text-amber-400 old:bg-amber-100 old:text-amber-700;
   }
 
   .streak-day {
@@ -387,12 +392,19 @@
 
 /*
  * Acessibilidade (fora das camadas do Tailwind para valer sobre "outline-hidden"):
- * contorno visível ao navegar pelo teclado e menos animação para quem pediu.
+ * menos animação para quem pediu.
  */
+/* Sem contorno de seleção nos botões e campos */
+:focus,
 :focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
-  border-radius: 0.375rem;
+  outline: none;
+}
+
+/* Sem o realce azul do toque no celular */
+button,
+a,
+[role='button'] {
+  -webkit-tap-highlight-color: transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {

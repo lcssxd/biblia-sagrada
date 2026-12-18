@@ -603,9 +603,38 @@ function restoreScroll() {
   const el = scroller.value
   if (!el) return
   const first = linkedVerses.value[0]
-  const target = first ? document.getElementById(`verse-${first.verse}`) : null
-  if (target) el.scrollTo({ top: Math.max(target.offsetTop - 8, 0), behavior: 'smooth' })
-  else el.scrollTop = 0
+  if (!first) {
+    el.scrollTop = 0
+    return
+  }
+  // Vindo de outra página (início, favoritos, busca), o versículo pode ainda não
+  // estar na tela ou a página ainda estar entrando: tenta por alguns quadros
+  // e confere no fim, para o versículo marcado sempre ficar à vista.
+  const verse = first.verse
+  let tries = 0
+  const scrollToVerse = behavior => {
+    const container = scroller.value
+    const target = document.getElementById(`verse-${verse}`)
+    if (!container || !target || !container.clientHeight) return false
+    const top = target.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop
+    container.scrollTo({ top: Math.max(top - 16, 0), behavior })
+    return true
+  }
+  const attempt = () => {
+    if (scrollToVerse('smooth')) {
+      setTimeout(() => {
+        const container = scroller.value
+        const target = document.getElementById(`verse-${verse}`)
+        if (!container || !target || linkedVerses.value[0]?.verse !== verse) return
+        const box = container.getBoundingClientRect()
+        const rect = target.getBoundingClientRect()
+        if (rect.top < box.top || rect.top > box.bottom - 40) scrollToVerse('auto')
+      }, 700)
+    } else if (++tries < 60) {
+      requestAnimationFrame(attempt)
+    }
+  }
+  attempt()
 }
 
 /* ---------- Localizador ---------- */

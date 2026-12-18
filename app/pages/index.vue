@@ -11,7 +11,7 @@
           :title="streakText"
           @click.prevent="streakSheet = true"
         >
-          <AppIcon name="fire" class="size-5" />
+          <AppIcon name="bolt" class="size-5" />
           <span class="tabular-nums">{{ store.streak }}</span>
         </button>
         <template v-if="verses.length">
@@ -45,7 +45,7 @@
               title="Dia seguinte"
               @click.prevent="changeDay(1)"
             ><AppIcon name="chevron-right" class="size-4" /></button>
-            <button v-if="!isToday" class="ml-auto shrink-0 chip" @click.prevent="day = todayKey">Hoje</button>
+            <button v-if="!isToday" class="day-today-btn" @click.prevent="day = todayKey">Hoje</button>
           </div>
           <span v-if="verses.length" class="block font-semibold select-none">{{ reference }} {{ store.version }}</span>
         </div>
@@ -81,7 +81,7 @@
     <BottomSheet :open="streakSheet" title="Sequência de leitura" @close="streakSheet = false">
       <div class="flex items-center gap-3">
         <span class="streak-flame" :class="{ 'streak-flame-on': store.readToday }">
-          <AppIcon name="fire" class="size-6" />
+          <AppIcon name="bolt" class="size-6" />
         </span>
         <span class="min-w-0 flex-1">
           <span v-if="store.streak" class="flex items-baseline gap-1.5">
