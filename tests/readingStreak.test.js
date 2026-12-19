@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { addDays, bestStreak, currentStreak, dayKey, daysInYear, weekOf, weekStreak } from '~/utils/readingStreak'
 
 describe('sequência de leitura', () => {
-  it('formata a data local', () => {
-    expect(dayKey(new Date(2026, 0, 5))).toBe('2026-01-05')
+  it('vira o dia à meia-noite de Brasília (UTC-3)', () => {
+    expect(dayKey(new Date('2026-12-19T02:59:59Z'))).toBe('2026-12-18')
+    expect(dayKey(new Date('2026-12-19T03:00:00Z'))).toBe('2026-12-19')
+    expect(dayKey(new Date('2027-01-01T02:00:00Z'))).toBe('2026-12-31')
   })
 
   it('soma dias atravessando mês, ano e horário de verão', () => {

@@ -51,6 +51,8 @@ export const useBibleStore = defineStore('bible', {
     justify: false,
     paragraphMode: false,
     keepAwake: false,
+    // Dia atual em Brasília; atualizado pelo layout quando o dia vira
+    today: dayKey(),
     // Dias em que o versículo do dia foi lido ("AAAA-MM-DD")
     readingDays: [],
     // Lembrete diário (notificação)
@@ -62,11 +64,11 @@ export const useBibleStore = defineStore('bible', {
   }),
 
   getters: {
-    readToday: state => state.readingDays.includes(dayKey()),
-    streak: state => currentStreak(state.readingDays),
+    readToday: state => state.readingDays.includes(state.today),
+    streak: state => currentStreak(state.readingDays, state.today),
     bestStreak: state => bestStreak(state.readingDays),
-    weekStreak: state => weekStreak(state.readingDays),
-    daysThisYear: state => daysInYear(state.readingDays),
+    weekStreak: state => weekStreak(state.readingDays, state.today),
+    daysThisYear: state => daysInYear(state.readingDays, state.today),
     /** Tema aplicado na tela ("auto" vira claro ou escuro) */
     appliedTheme: state => resolveTheme(state.theme),
     lineHeightValue: state => (db.lineHeights.find(l => l.id === state.lineHeight) || db.lineHeights[1]).value,
@@ -182,10 +184,15 @@ export const useBibleStore = defineStore('bible', {
       localStorage.setItem('readingDays', JSON.stringify(this.readingDays))
     },
 
+    refreshToday() {
+      this.today = dayKey()
+    },
+
     /** Registra a leitura de hoje; devolve true se foi a primeira do dia */
     markReadToday() {
+      this.refreshToday()
       if (this.readToday) return false
-      this.setReadingDays([...this.readingDays, dayKey()])
+      this.setReadingDays([...this.readingDays, this.today])
       return true
     },
 

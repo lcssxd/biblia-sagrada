@@ -174,7 +174,7 @@
               <label class="flex items-center justify-between gap-4 p-2 select-none">
                 <span>
                   Horário
-                  <span class="block text-sm text-muted">O aviso chega a partir desse horário; o momento exato quem decide é o celular</span>
+                  <span class="block text-sm text-muted">Horário de Brasília. O aviso chega a partir dele; o momento exato quem decide é o celular</span>
                 </span>
                 <input
                   type="time"

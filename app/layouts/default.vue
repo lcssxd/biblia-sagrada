@@ -35,10 +35,22 @@ const setViewportHeight = () => {
   document.documentElement.style.setProperty('--vh', `${window.innerHeight * 0.01}px`)
 }
 
+// Vira o dia (meia-noite de Brasília) mesmo com o app aberto ou voltando do fundo
+let dayTimer = null
+const refreshToday = () => store.refreshToday()
+onMounted(() => {
+  dayTimer = setInterval(refreshToday, 15000)
+  document.addEventListener('visibilitychange', refreshToday)
+})
+onBeforeUnmount(() => {
+  clearInterval(dayTimer)
+  document.removeEventListener('visibilitychange', refreshToday)
+})
+
 // Lembrete diário: o service worker precisa do horário e de saber se já leu hoje
 const reminder = useReminder()
 watch(
-  () => [store.reminderEnabled, store.reminderTime, store.reminderSilent, store.readingDays.length],
+  () => [store.today, store.reminderEnabled, store.reminderTime, store.reminderSilent, store.readingDays.length],
   () => reminder.syncState().catch(() => undefined),
   { immediate: true }
 )

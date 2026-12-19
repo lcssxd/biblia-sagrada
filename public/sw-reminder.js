@@ -7,8 +7,8 @@ const REMINDER_CACHE = 'biblia-sagrada-v4-state'
 const REMINDER_URL = '/__reminder.json'
 const REMINDER_TAG = 'daily-verse'
 
-const reminderDay = (date = new Date()) =>
-  [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
+/** Data deslocada para Brasília (UTC-3): ler sempre com os métodos UTC */
+const toBrasilia = date => new Date(date.getTime() - 3 * 60 * 60 * 1000)
 
 const readReminder = async () => {
   const cache = await caches.open(REMINDER_CACHE)
@@ -25,10 +25,11 @@ const writeReminder = async state => {
 const remindIfNeeded = async (now = new Date()) => {
   const state = await readReminder()
   if (!state?.enabled) return
-  const today = reminderDay(now)
+  const local = toBrasilia(now)
+  const today = local.toISOString().slice(0, 10)
   if (state.lastRead === today || state.lastNotified === today) return
   const [hours, minutes] = String(state.time || '08:00').split(':').map(Number)
-  if (now.getHours() * 60 + now.getMinutes() < hours * 60 + minutes) return
+  if (local.getUTCHours() * 60 + local.getUTCMinutes() < hours * 60 + minutes) return
 
   const reference = state.upcoming?.[today]
   const streak = Number(state.streak) || 0

@@ -1,18 +1,23 @@
 /**
  * Sequência de leitura do versículo do dia.
- * Os dias são guardados como "AAAA-MM-DD" no horário do aparelho.
+ * Os dias são guardados como "AAAA-MM-DD" no horário de Brasília (UTC-3),
+ * seja qual for o fuso do aparelho: o dia vira à meia-noite do Brasil.
  */
+const BRASILIA_OFFSET = -3 * 60 * 60 * 1000
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
 export const isDayKey = value => typeof value === 'string' && DAY_PATTERN.test(value)
 
-/** Data local no formato "AAAA-MM-DD" */
-export const dayKey = (date = new Date()) =>
-  [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
+/** Dia em Brasília no formato "AAAA-MM-DD" */
+export const dayKey = (date = new Date()) => new Date(date.getTime() + BRASILIA_OFFSET).toISOString().slice(0, 10)
+
+// Contas entre dias em UTC, para não depender do fuso nem do horário de verão
+const utcDate = key => new Date(`${key}T00:00:00Z`)
 
 export const addDays = (key, amount) => {
-  const [year, month, day] = key.split('-').map(Number)
-  return dayKey(new Date(year, month - 1, day + amount))
+  const date = utcDate(key)
+  date.setUTCDate(date.getUTCDate() + amount)
+  return date.toISOString().slice(0, 10)
 }
 
 /**
@@ -43,10 +48,7 @@ export const bestStreak = days => {
 }
 
 /** Domingo da semana do dia */
-const sundayOf = key => {
-  const [year, month, day] = key.split('-').map(Number)
-  return addDays(key, -new Date(year, month - 1, day).getDay())
-}
+const sundayOf = key => addDays(key, -utcDate(key).getUTCDay())
 
 /**
  * Semanas seguidas (domingo a sábado) com ao menos uma leitura. Se a semana
@@ -72,7 +74,6 @@ export const daysInYear = (days, today = dayKey()) => {
 
 /** Os 7 dias da semana atual, de domingo a sábado */
 export const weekOf = (today = dayKey()) => {
-  const [year, month, day] = today.split('-').map(Number)
-  const sunday = addDays(today, -new Date(year, month - 1, day).getDay())
+  const sunday = sundayOf(today)
   return Array.from({ length: 7 }, (_, index) => addDays(sunday, index))
 }

@@ -9,11 +9,9 @@ export const FIRST_DAILY_DAY = Object.keys(dailyVerses).sort()[0]
  * Natal, Páscoa e Ano Novo). Fora do período da lista, repete o ciclo
  * pelo dia do ano para nunca ficar sem versículo.
  */
-export const dailyVerseRef = (date = new Date()) => {
-  const key = dayKey(date)
+export const dailyVerseRef = (key = dayKey()) => {
   if (dailyVerses[key]) return dailyVerses[key]
   const list = Object.values(dailyVerses)
-  const start = new Date(date.getFullYear(), 0, 0)
-  const dayOfYear = Math.floor((date - start) / 86400000)
+  const dayOfYear = (Date.parse(key) - Date.UTC(Number(key.slice(0, 4)), 0, 0)) / 86400000
   return list[dayOfYear % list.length]
 }

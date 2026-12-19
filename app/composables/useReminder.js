@@ -34,11 +34,10 @@ export function useReminder() {
   const upcoming = () => {
     const result = {}
     for (let index = 0; index < UPCOMING_DAYS; index++) {
-      const date = new Date()
-      date.setDate(date.getDate() + index)
-      const ref = dailyVerseRef(date)
+      const key = addDays(dayKey(), index)
+      const ref = dailyVerseRef(key)
       const verse = ref.verse_end ? `${ref.verse}-${ref.verse_end}` : ref.verse
-      result[dayKey(date)] = referenceName(ref.book_number, ref.chapter, verse)
+      result[key] = referenceName(ref.book_number, ref.chapter, verse)
     }
     return result
   }

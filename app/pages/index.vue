@@ -138,9 +138,10 @@ const loading = ref(true)
 const verses = ref([])
 
 // Dia mostrado ("AAAA-MM-DD"): hoje, ou um dia anterior escolhido nas setas
-const todayKey = dayKey()
-const day = ref(todayKey)
-const isToday = computed(() => day.value === todayKey)
+const todayKey = computed(() => store.today)
+store.refreshToday()
+const day = ref(todayKey.value)
+const isToday = computed(() => day.value === todayKey.value)
 const canGoBack = computed(() => day.value > FIRST_DAILY_DAY)
 
 const dateOf = key => {
@@ -150,7 +151,7 @@ const dateOf = key => {
 
 const changeDay = amount => {
   const next = addDays(day.value, amount)
-  if (next > todayKey || next < FIRST_DAILY_DAY) return
+  if (next > todayKey.value || next < FIRST_DAILY_DAY) return
   day.value = next
 }
 
@@ -159,7 +160,7 @@ const dayLabel = computed(() => {
   return text.charAt(0).toUpperCase() + text.slice(1)
 })
 
-const dailyRef = computed(() => dailyVerseRef(dateOf(day.value)))
+const dailyRef = computed(() => dailyVerseRef(day.value))
 
 const reference = computed(() => {
   const ref = dailyRef.value
@@ -185,6 +186,13 @@ const load = async () => {
 
 watch(day, load)
 
+// O dia virou com o app aberto: quem estava no versículo de hoje passa para o novo
+watch(todayKey, (now, before) => {
+  if (day.value === before) day.value = now
+  clearTimeout(readTimer)
+  readTimer = setTimeout(markRead, 3000)
+})
+
 onMounted(async () => {
   await load()
   // Conta a leitura depois de alguns segundos com o versículo de hoje na tela
@@ -205,7 +213,7 @@ const markRead = () => {
 }
 
 const streakSheet = ref(false)
-const currentYear = new Date().getFullYear()
+const currentYear = computed(() => todayKey.value.slice(0, 4))
 
 const streakText = computed(() => {
   const days = store.streak
@@ -217,14 +225,14 @@ const streakText = computed(() => {
 const week = computed(() => {
   const read = new Set(store.readingDays)
   const names = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
-  return weekOf(todayKey).map((key, index) => ({
+  return weekOf(todayKey.value).map((key, index) => ({
     key,
     name: names[index],
     letter: names[index][0].toUpperCase(),
     number: Number(key.slice(8)),
     read: read.has(key),
-    today: key === todayKey,
-    future: key > todayKey
+    today: key === todayKey.value,
+    future: key > todayKey.value
   }))
 })
 
