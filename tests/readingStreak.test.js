@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, bestStreak, currentStreak, dayKey, weekOf } from '~/utils/readingStreak'
+import { addDays, bestStreak, currentStreak, dayKey, daysInYear, weekOf, weekStreak } from '~/utils/readingStreak'
 
 describe('sequência de leitura', () => {
   it('formata a data local', () => {
@@ -30,6 +30,23 @@ describe('sequência de leitura', () => {
     const days = ['2026-01-01', '2026-01-02', '2026-01-03', '2026-01-03', 'x', '2026-02-10', '2026-02-11']
     expect(bestStreak(days)).toBe(3)
     expect(bestStreak([])).toBe(0)
+  })
+
+  it('conta semanas seguidas com ao menos uma leitura', () => {
+    // semanas de 29/11, 06/12 e 13/12 (hoje é 18/12)
+    const days = ['2026-11-30', '2026-12-12', '2026-12-13', '2026-12-18']
+    expect(weekStreak(days, '2026-12-18')).toBe(3)
+    // semana atual ainda sem leitura: conta até a anterior
+    expect(weekStreak(['2026-12-07', '2026-12-12'], '2026-12-16')).toBe(1)
+    // pulou uma semana inteira
+    expect(weekStreak(['2026-11-30', '2026-12-14'], '2026-12-16')).toBe(1)
+    expect(weekStreak([], '2026-12-16')).toBe(0)
+  })
+
+  it('conta os dias de leitura no ano', () => {
+    const days = ['2025-12-31', '2026-01-01', '2026-06-10', '2026-06-10', '2026-12-18']
+    expect(daysInYear(days, '2026-12-18')).toBe(3)
+    expect(daysInYear(days, '2025-12-31')).toBe(1)
   })
 
   it('lista a semana de domingo a sábado', () => {

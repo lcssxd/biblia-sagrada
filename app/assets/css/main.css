@@ -268,28 +268,25 @@
     @apply flex size-8 shrink-0 items-center justify-center rounded-lg select-none disabled:opacity-30;
   }
 
-  .streak-flame {
-    @apply flex size-11 shrink-0 items-center justify-center rounded-full bg-gray-300 text-gray-500 dark:bg-gray-600 dark:text-gray-300 old:bg-brown-300 old:text-brown-600;
+  .streak-number-on svg {
+    @apply text-amber-500 dark:text-amber-400 old:text-amber-600;
   }
 
-  .streak-flame-on {
-    @apply bg-amber-100 text-amber-600 dark:bg-amber-400/20 dark:text-amber-400 old:bg-amber-100 old:text-amber-700;
-  }
-
+  /* Dia da semana no painel: número, ponto quando leu e anel no dia de hoje */
   .streak-day {
-    @apply flex size-8 items-center justify-center rounded-full bg-gray-300 text-xs font-semibold text-gray-600 dark:bg-gray-600 dark:text-gray-300 old:bg-brown-300 old:text-brown-700;
-  }
-
-  .streak-day-future {
-    @apply bg-transparent opacity-60 dark:bg-transparent old:bg-transparent;
-  }
-
-  .streak-day-read {
-    @apply bg-orange-500 text-white dark:bg-orange-500 dark:text-white old:bg-orange-600 old:text-white;
+    @apply relative flex size-11 items-center justify-center rounded-full text-base tabular-nums;
   }
 
   .streak-day-today {
-    @apply ring-2 ring-orange-500 ring-inset;
+    @apply ring-2 ring-current;
+  }
+
+  .streak-day-future {
+    @apply opacity-40;
+  }
+
+  .streak-day-dot {
+    @apply absolute top-0.5 right-0.5 size-2 rounded-full bg-amber-500 dark:bg-amber-400 old:bg-amber-600;
   }
 
   .continue-card {

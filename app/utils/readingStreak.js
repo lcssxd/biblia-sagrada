@@ -42,6 +42,34 @@ export const bestStreak = days => {
   return best
 }
 
+/** Domingo da semana do dia */
+const sundayOf = key => {
+  const [year, month, day] = key.split('-').map(Number)
+  return addDays(key, -new Date(year, month - 1, day).getDay())
+}
+
+/**
+ * Semanas seguidas (domingo a sábado) com ao menos uma leitura. Se a semana
+ * atual ainda não tem leitura, a sequência continua valendo até ela acabar.
+ */
+export const weekStreak = (days, today = dayKey()) => {
+  const weeks = new Set(days.filter(isDayKey).map(sundayOf))
+  let week = sundayOf(today)
+  if (!weeks.has(week)) week = addDays(week, -7)
+  let count = 0
+  while (weeks.has(week)) {
+    count++
+    week = addDays(week, -7)
+  }
+  return count
+}
+
+/** Dias com leitura no ano do dia informado */
+export const daysInYear = (days, today = dayKey()) => {
+  const year = today.slice(0, 4)
+  return new Set(days.filter(day => isDayKey(day) && day.startsWith(year) && day <= today)).size
+}
+
 /** Os 7 dias da semana atual, de domingo a sábado */
 export const weekOf = (today = dayKey()) => {
   const [year, month, day] = today.split('-').map(Number)

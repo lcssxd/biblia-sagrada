@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import db from '~/assets/json/db.json'
-import { bestStreak, currentStreak, dayKey, isDayKey } from '~/utils/readingStreak'
+import { bestStreak, currentStreak, dayKey, daysInYear, isDayKey, weekStreak } from '~/utils/readingStreak'
 
 const validVersions = db.versions.map(v => v.abbrev)
 const validThemes = db.themes.map(t => t.id)
@@ -65,6 +65,8 @@ export const useBibleStore = defineStore('bible', {
     readToday: state => state.readingDays.includes(dayKey()),
     streak: state => currentStreak(state.readingDays),
     bestStreak: state => bestStreak(state.readingDays),
+    weekStreak: state => weekStreak(state.readingDays),
+    daysThisYear: state => daysInYear(state.readingDays),
     /** Tema aplicado na tela ("auto" vira claro ou escuro) */
     appliedTheme: state => resolveTheme(state.theme),
     lineHeightValue: state => (db.lineHeights.find(l => l.id === state.lineHeight) || db.lineHeights[1]).value,

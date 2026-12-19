@@ -77,46 +77,50 @@
       <ImageFormatOptions @select="shareAsImage" />
     </BottomSheet>
 
-    <!-- Sequência de leitura -->
-    <BottomSheet :open="streakSheet" title="Sequência de leitura" @close="streakSheet = false">
-      <div class="flex items-center gap-3">
-        <span class="streak-flame" :class="{ 'streak-flame-on': store.readToday }">
-          <AppIcon name="bolt" class="size-6" />
+    <!-- Constância: dias seguidos lendo o versículo do dia -->
+    <BottomSheet :open="streakSheet" title="Constância" @close="streakSheet = false">
+      <p class="mx-auto max-w-xs pt-2 text-center text-xl leading-snug font-semibold text-balance">
+        Ler um pouco todos os dias ajuda a criar o hábito da Palavra.
+      </p>
+
+      <!-- Dias seguidos e recorde -->
+      <div class="mt-6 flex flex-col items-center">
+        <span class="flex items-center gap-1.5" :class="store.readToday ? 'streak-number-on' : ''">
+          <AppIcon name="bolt" class="size-9" />
+          <strong class="text-5xl leading-none tabular-nums">{{ store.streak }}</strong>
         </span>
-        <span class="min-w-0 flex-1">
-          <span v-if="store.streak" class="flex items-baseline gap-1.5">
-            <strong class="text-2xl leading-none">{{ store.streak }}</strong>
-            <span class="font-semibold">{{ store.streak === 1 ? 'dia seguido' : 'dias seguidos' }}</span>
-          </span>
-          <span v-else class="block font-semibold">Comece hoje</span>
-          <span class="mt-0.5 block text-sm text-muted">
-            {{ store.readToday ? 'Leitura de hoje feita' : 'Ainda não leu hoje' }}
-          </span>
+        <span class="mt-2 text-muted">{{ store.streak === 1 ? 'Dia seguido' : 'Dias seguidos' }}</span>
+        <span class="mt-3 flex items-center gap-1">
+          <AppIcon name="bolt" class="size-4" />
+          <strong class="text-lg tabular-nums">{{ store.bestStreak }}</strong>
+          <span class="text-muted">Recorde</span>
         </span>
       </div>
-      <ol class="mt-4 grid grid-cols-7 gap-1" aria-label="Esta semana">
+
+      <!-- Resumo -->
+      <div class="mt-6 space-y-1 text-center text-lg">
+        <p>{{ store.weekStreak }} {{ store.weekStreak === 1 ? 'semana seguida' : 'semanas seguidas' }}</p>
+        <p>{{ store.daysThisYear }} {{ store.daysThisYear === 1 ? 'dia de leitura' : 'dias de leitura' }} em {{ currentYear }}</p>
+      </div>
+
+      <!-- Semana atual -->
+      <ol class="mt-6 grid grid-cols-7" aria-label="Esta semana">
         <li
           v-for="item in week"
           :key="item.key"
-          class="flex flex-col items-center gap-1"
+          class="flex flex-col items-center gap-2"
           :aria-label="`${item.today ? 'Hoje' : item.name}, dia ${item.number}: ${item.read ? 'lido' : item.future ? 'ainda não chegou' : 'não lido'}`"
         >
-          <span class="text-[0.7rem] font-semibold" :class="item.today ? 'text-orange-600 dark:text-orange-400 old:text-orange-700' : 'text-muted'" aria-hidden="true">
-            {{ item.letter }}
-          </span>
-          <span
-            class="streak-day"
-            :class="{ 'streak-day-read': item.read, 'streak-day-today': item.today && !item.read, 'streak-day-future': item.future }"
-            aria-hidden="true"
-          >
-            <AppIcon v-if="item.read" name="check" class="size-4" />
-            <template v-else>{{ item.number }}</template>
+          <span class="text-lg font-bold" aria-hidden="true">{{ item.letter }}</span>
+          <span class="streak-day" :class="{ 'streak-day-today': item.today, 'streak-day-future': item.future }" aria-hidden="true">
+            {{ item.number }}
+            <span v-if="item.read" class="streak-day-dot" />
           </span>
         </li>
       </ol>
-      <p class="mt-4 text-sm text-muted">
-        <template v-if="store.bestStreak > 1">Seu recorde é de {{ store.bestStreak }} dias seguidos. </template>
-        A leitura conta quando você abre o versículo de hoje.
+
+      <p class="mt-5 text-center text-sm text-muted">
+        {{ store.readToday ? 'Leitura de hoje feita.' : 'Abra o versículo de hoje para manter a sequência.' }}
       </p>
     </BottomSheet>
   </div>
@@ -201,6 +205,7 @@ const markRead = () => {
 }
 
 const streakSheet = ref(false)
+const currentYear = new Date().getFullYear()
 
 const streakText = computed(() => {
   const days = store.streak
