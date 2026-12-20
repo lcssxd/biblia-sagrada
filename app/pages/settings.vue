@@ -119,7 +119,7 @@
       <!-- Tema -->
       <section class="flex flex-col">
         <h2 class="title">Tema</h2>
-        <div class="grid grid-cols-2 gap-2 p-2 sm:grid-cols-4">
+        <div class="grid grid-cols-3 gap-2 p-2">
           <button
             v-for="item in db.themes"
             :key="item.id"
@@ -360,8 +360,7 @@ const updateAvailable = computed(() => (isNative ? nativeUpdate.available.value 
 const themePreview = {
   light: ['#f9fafb', '#d1d5db'],
   dark: ['#1f2937', '#374151'],
-  old: ['rgb(243, 233, 224)', '#916442'],
-  auto: ['#f9fafb', '#1f2937']
+  old: ['rgb(243, 233, 224)', '#916442']
 }
 
 const currentFont = computed(() => db.fontsFamily.find(f => f.id === store.fontFamily) || db.fontsFamily[0])

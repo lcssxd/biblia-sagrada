@@ -20,7 +20,7 @@
 </template>
 
 <script setup>
-import { useBibleStore } from '~/stores/bible'
+import { THEME_COLORS, useBibleStore } from '~/stores/bible'
 import db from '~/assets/json/db.json'
 
 const store = useBibleStore()
@@ -55,6 +55,9 @@ watch(
   () => reminder.syncState().catch(() => undefined),
   { immediate: true }
 )
+
+// Pelo useHead: mudar a tag direto seria desfeito pelo Nuxt ao abrir
+useHead({ meta: [{ name: 'theme-color', content: () => THEME_COLORS[store.theme] }] })
 
 // Tela ligada: no app Android, conforme a preferência. No navegador, só enquanto
 // narra, porque com a tela apagada a voz é cortada

@@ -38,10 +38,6 @@
     {
       "id": "old",
       "name": "Clássico"
-    },
-    {
-      "id": "auto",
-      "name": "Automático"
     }
   ],
   "fontsFamily": [

@@ -781,7 +781,7 @@ const shareSelectedImage = async format => {
   await shareImage({
     text,
     reference: `${currentName.value}:${versesReference(verses)} ${store.version}`,
-    theme: store.appliedTheme,
+    theme: store.theme,
     fontFamily: font.family,
     format,
     fileName: `${bookSlug(view.value.book)}-${view.value.chapter}-${versesReference(verses, '_')}-${format}.png`

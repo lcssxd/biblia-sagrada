@@ -253,7 +253,7 @@ const shareAsImage = format => {
   return shareImage({
     text: verses.value.map(v => verseToPlain(v.text)).join(' '),
     reference: `${reference.value} ${store.version}`,
-    theme: store.appliedTheme,
+    theme: store.theme,
     fontFamily: fontFamily.value,
     format,
     fileName: `versiculo-do-dia-${day.value}-${format}.png`

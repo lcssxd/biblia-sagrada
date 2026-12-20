@@ -8,16 +8,12 @@ const validFontsFamily = db.fontsFamily.map(f => f.id)
 const validLineHeights = db.lineHeights.map(l => l.id)
 const validMarkColors = db.markColors.map(c => c.id)
 
-const THEME_COLORS = {
+/** Cor da barra do navegador em cada tema */
+export const THEME_COLORS = {
   light: '#d1d5db',
   dark: '#374151',
   old: '#916442'
 }
-
-const darkQuery = () => window.matchMedia?.('(prefers-color-scheme: dark)')
-
-/** Tema que de fato vai para a tela ("auto" segue o celular) */
-const resolveTheme = theme => (theme === 'auto' ? (darkQuery()?.matches ? 'dark' : 'light') : theme)
 
 const verseKey = v => `${v.book_number}:${v.chapter}:${v.verse}`
 
@@ -74,8 +70,6 @@ export const useBibleStore = defineStore('bible', {
     bestStreak: state => bestStreak(state.readingDays),
     weekStreak: state => weekStreak(state.readingDays, state.today),
     daysThisYear: state => daysInYear(state.readingDays, state.today),
-    /** Tema aplicado na tela ("auto" vira claro ou escuro) */
-    appliedTheme: state => resolveTheme(state.theme),
     lineHeightValue: state => (db.lineHeights.find(l => l.id === state.lineHeight) || db.lineHeights[1]).value,
     /** Lista de marcações em ordem bíblica */
     markedVerses: state =>
@@ -126,11 +120,6 @@ export const useBibleStore = defineStore('bible', {
       const marks = readJSON('marks', {})
       this.setMarks(marks && typeof marks === 'object' && !Array.isArray(marks) ? marks : {})
 
-      // Tema automático acompanha a troca de claro/escuro do celular
-      darkQuery()?.addEventListener?.('change', () => {
-        if (this.theme === 'auto') this.setTheme('auto')
-      })
-
       const favorites = readJSON('favoriteVerses', [])
       this.favoriteVerses = Array.isArray(favorites) ? favorites : []
     },
@@ -143,13 +132,9 @@ export const useBibleStore = defineStore('bible', {
 
     setTheme(payload) {
       if (!validThemes.includes(payload)) return
-      const applied = resolveTheme(payload)
       const root = document.documentElement
       validThemes.forEach(theme => root.classList.remove(theme))
-      if (applied !== 'light') root.classList.add(applied)
-
-      const meta = document.querySelector('meta[name="theme-color"]')
-      if (meta) meta.setAttribute('content', THEME_COLORS[applied] || THEME_COLORS.light)
+      if (payload !== 'light') root.classList.add(payload)
 
       this.theme = payload
       localStorage.setItem('theme', payload)

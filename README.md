@@ -26,7 +26,7 @@ O aplicativo da Bíblia Sagrada oferece várias funcionalidades úteis, incluind
 - Leitura do capítulo em voz alta.
 - Versículo do dia como imagem para compartilhar.
 - Download das versões para ler sem internet.
-- Tema automático (segue o claro/escuro do aparelho), texto corrido, justificado e espaçamento ajustável.
+- Texto corrido, justificado e espaçamento ajustável.
 - Busca sem diferenciar acentos, com filtro por testamento.
 - Marcações de cada tradução exibidas corretamente; cópia apenas do texto.
 
