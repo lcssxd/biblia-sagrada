@@ -109,6 +109,6 @@ final class Bridge {
 
     @JavascriptInterface
     public boolean testReminder() {
-        return Reminder.show(activity);
+        return Reminder.test(activity);
     }
 }

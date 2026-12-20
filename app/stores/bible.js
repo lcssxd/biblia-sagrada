@@ -60,6 +60,8 @@ export const useBibleStore = defineStore('bible', {
     reminderEnabled: false,
     reminderTime: '08:00',
     reminderSilent: false,
+    // App Android: versículo do dia 3 vezes ao dia, até ler
+    verseNotifications: false,
     // Marcações: "livro:cap:versículo" → { color, note }
     marks: {}
   }),
@@ -116,6 +118,7 @@ export const useBibleStore = defineStore('bible', {
       this.reminderEnabled = localStorage.getItem('reminderEnabled') === 'true'
       this.setReminderTime(localStorage.getItem('reminderTime') || '08:00')
       this.reminderSilent = localStorage.getItem('reminderSilent') === 'true'
+      this.verseNotifications = localStorage.getItem('verseNotifications') === 'true'
 
       const marks = readJSON('marks', {})
       this.setMarks(marks && typeof marks === 'object' && !Array.isArray(marks) ? marks : {})
@@ -202,6 +205,11 @@ export const useBibleStore = defineStore('bible', {
     setReminderSilent(payload) {
       this.reminderSilent = Boolean(payload)
       localStorage.setItem('reminderSilent', String(this.reminderSilent))
+    },
+
+    setVerseNotifications(payload) {
+      this.verseNotifications = Boolean(payload)
+      localStorage.setItem('verseNotifications', String(this.verseNotifications))
     },
 
     setSpeechVoice(payload) {

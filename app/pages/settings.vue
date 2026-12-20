@@ -160,11 +160,30 @@
 
       <!-- Lembrete diário -->
       <section class="flex flex-col">
-        <h2 class="title">Lembrete diário</h2>
+        <h2 class="title">{{ isNative ? 'Notificações' : 'Lembrete diário' }}</h2>
         <div class="divider-y">
           <template v-if="reminder.supported">
+            <!-- Só no app Android: o navegador não acorda em horários marcados -->
+            <div v-if="isNative" class="flex items-center justify-between gap-4 p-2 select-none">
+              <span id="label-verse-notifications">
+                Versículo do dia
+                <span class="block text-sm text-muted">O texto chega 3 vezes ao dia, em horários variados entre 8h e 21h, até você ler</span>
+              </span>
+              <button
+                class="switch"
+                role="switch"
+                aria-labelledby="label-verse-notifications"
+                :aria-checked="store.verseNotifications"
+                :disabled="reminderBusy"
+                @click.prevent="toggleVerseNotifications"
+              ><span class="switch-thumb" /></button>
+            </div>
             <div class="flex items-center justify-between gap-4 p-2 select-none">
-              <span id="label-reminder">
+              <span v-if="isNative" id="label-reminder">
+                Lembrete da sequência
+                <span class="block text-sm text-muted">Avisa quantos dias seguidos você já leu, se ainda não leu até o horário escolhido</span>
+              </span>
+              <span v-else id="label-reminder">
                 Lembrar do versículo do dia
                 <span class="block text-sm text-muted">Uma notificação por dia, se você ainda não leu</span>
               </span>
@@ -177,19 +196,19 @@
                 @click.prevent="toggleReminder"
               ><span class="switch-thumb" /></button>
             </div>
-            <template v-if="store.reminderEnabled">
-              <label class="flex items-center justify-between gap-4 p-2 select-none">
-                <span>
-                  Horário
-                  <span class="block text-sm text-muted">Horário de Brasília. O aviso chega a partir dele; o momento exato quem decide é o celular</span>
-                </span>
-                <input
-                  type="time"
-                  class="settings-field w-auto shrink-0 pr-3"
-                  :value="store.reminderTime"
-                  @change="store.setReminderTime($event.target.value)"
-                >
-              </label>
+            <label v-if="store.reminderEnabled" class="flex items-center justify-between gap-4 p-2 select-none">
+              <span>
+                Horário
+                <span class="block text-sm text-muted">Horário de Brasília. O aviso chega a partir dele; o momento exato quem decide é o celular</span>
+              </span>
+              <input
+                type="time"
+                class="settings-field w-auto shrink-0 pr-3"
+                :value="store.reminderTime"
+                @change="store.setReminderTime($event.target.value)"
+              >
+            </label>
+            <template v-if="store.reminderEnabled || (isNative && store.verseNotifications)">
               <div class="flex items-center justify-between gap-4 p-2 select-none">
                 <span id="label-reminder-silent">
                   Notificação silenciosa
@@ -324,9 +343,23 @@ const toggleReminder = async () => {
     }
     const result = await reminder.enable()
     if (result === 'ok') toast.success(`Lembrete ligado para as ${store.reminderTime}`)
-    else if (result === 'denied') toast.error('Notificações bloqueadas. Libere nas configurações do navegador.')
+    else if (result === 'denied') {
+      toast.error(`Notificações bloqueadas. Libere nas configurações do ${isNative ? 'Android' : 'navegador'}.`)
+    }
     else if (result === 'install') toast.error('Instale o app na tela inicial para receber lembretes')
     else toast.error('Este navegador não permite lembretes')
+  } finally {
+    reminderBusy.value = false
+  }
+}
+
+const toggleVerseNotifications = async () => {
+  reminderBusy.value = true
+  try {
+    const enabled = !store.verseNotifications
+    const result = await reminder.setVerseNotifications(enabled)
+    if (result === 'denied') toast.error('Notificações bloqueadas. Libere nas configurações do Android.')
+    else toast.success(enabled ? 'Versículo do dia ligado' : 'Versículo do dia desligado')
   } finally {
     reminderBusy.value = false
   }
@@ -389,6 +422,7 @@ const exportSettings = async () => {
     speechContinuous: store.speechContinuous,
     reminderTime: store.reminderTime,
     reminderSilent: store.reminderSilent,
+    verseNotifications: store.verseNotifications,
     readingDays: store.readingDays,
     favoriteVerses: store.favoriteVerses,
     marks: store.marks
@@ -432,6 +466,7 @@ const importSettings = event => {
       if (typeof imported.speechContinuous === 'boolean') store.setSpeechContinuous(imported.speechContinuous)
       if (typeof imported.reminderTime === 'string') store.setReminderTime(imported.reminderTime)
       if (typeof imported.reminderSilent === 'boolean') store.setReminderSilent(imported.reminderSilent)
+      if (typeof imported.verseNotifications === 'boolean') store.setVerseNotifications(imported.verseNotifications)
       if (Array.isArray(imported.readingDays)) store.setReadingDays([...store.readingDays, ...imported.readingDays])
       if (imported.marks && typeof imported.marks === 'object') store.setMarks({ ...store.marks, ...imported.marks })
       if (Array.isArray(imported.favoriteVerses)) {
@@ -463,6 +498,7 @@ const resetSettings = () => {
   store.setSpeechContinuous(true)
   store.setReminderTime('08:00')
   store.setReminderSilent(false)
+  store.setVerseNotifications(false)
   toast.success('Configurações restauradas')
 }
 

@@ -48,10 +48,18 @@ onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', refreshToday)
 })
 
-// Lembrete diário: o service worker precisa do horário e de saber se já leu hoje
+// Lembrete diário: o service worker (ou o Android) precisa do horário, da versão e de saber se já leu hoje
 const reminder = useReminder()
 watch(
-  () => [store.today, store.reminderEnabled, store.reminderTime, store.reminderSilent, store.readingDays.length],
+  () => [
+    store.today,
+    store.reminderEnabled,
+    store.reminderTime,
+    store.reminderSilent,
+    store.readingDays.length,
+    store.verseNotifications,
+    store.version
+  ],
   () => reminder.syncState().catch(() => undefined),
   { immediate: true }
 )

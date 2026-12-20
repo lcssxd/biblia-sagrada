@@ -35,7 +35,8 @@ O aplicativo da Bíblia Sagrada oferece várias funcionalidades úteis, incluind
 A pasta `android/` tem o aplicativo Android. Ele mostra o mesmo app web, embutido no APK (funciona sem internet), e acrescenta o que o navegador não permite:
 
 - Narração com o app fora da tela ou o celular bloqueado, com controles na notificação, na tela bloqueada e nos fones.
-- Lembrete diário pelo próprio Android.
+- Versículo do dia nas notificações, 3 vezes ao dia em horários variados, até você ler.
+- Lembrete da sequência de leitura no horário escolhido, pelo próprio Android.
 - Opção de manter a tela ligada.
 
 Para gerar o APK são necessários o JDK 17 e o SDK do Android (API 35):

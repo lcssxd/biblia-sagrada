@@ -9,7 +9,8 @@ import { useBibleStore } from '~/stores/bible'
  * notificação. Quem decide quando acordar é o aparelho, então o aviso chega
  * a partir do horário, não no minuto exato.
  *
- * No app Android, quem avisa é o próprio sistema (Reminder.java), com as mesmas regras.
+ * No app Android, quem avisa é o próprio sistema (Reminder.java): o lembrete, com
+ * as mesmas regras, e também o texto do versículo do dia, 3 vezes ao dia até ler.
  *
  * Disponível no Chrome/Edge do Android com o app instalado. No iPhone e nos
  * outros navegadores, um app web só recebe notificações vindas de um servidor.
@@ -18,6 +19,8 @@ const STATE_CACHE = 'biblia-sagrada-v4-state'
 const STATE_URL = '/__reminder.json'
 const SYNC_TAG = 'daily-verse'
 const UPCOMING_DAYS = 30
+// Com o texto (o app precisa abrir ao menos uma vez nesse período para renovar)
+const VERSE_TEXT_DAYS = 14
 
 const canNotify = () => typeof window !== 'undefined' && 'Notification' in window && 'serviceWorker' in navigator
 const canSync = () =>
@@ -40,7 +43,7 @@ const requestNativePermission = () =>
 
 export function useReminder() {
   const store = useBibleStore()
-  const { referenceName } = useBooks()
+  const { referenceName, findBook } = useBooks()
 
   /** Referências dos próximos dias, para o texto da notificação */
   const upcoming = () => {
@@ -50,6 +53,25 @@ export function useReminder() {
       const ref = dailyVerseRef(key)
       const verse = ref.verse_end ? `${ref.verse}-${ref.verse_end}` : ref.verse
       result[key] = referenceName(ref.book_number, ref.chapter, verse)
+    }
+    return result
+  }
+
+  /** App Android: texto dos versículos dos próximos dias, na versão escolhida */
+  const verseTexts = async () => {
+    const result = {}
+    for (let index = 0; index < VERSE_TEXT_DAYS; index++) {
+      const key = addDays(dayKey(), index)
+      const ref = dailyVerseRef(key)
+      const end = ref.verse_end || ref.verse
+      const verses = (await loadChapter(store.version, ref.book_number, ref.chapter))
+        .filter(v => v.verse >= ref.verse && v.verse <= end)
+      if (!verses.length) continue
+      const range = ref.verse_end ? `${ref.verse}-${ref.verse_end}` : ref.verse
+      const label = `${referenceName(ref.book_number, ref.chapter, range)} ${store.version}`
+      const text = verses.map(v => verseToPlain(v.text)).join(' ')
+      const url = window.location.origin + bibleUrl(findBook(ref.book_number), ref.chapter, range)
+      result[key] = { ref: label, text, share: `“${text}”\n${label}\n${url}` }
     }
     return result
   }
@@ -64,7 +86,11 @@ export function useReminder() {
       streak: store.streak,
       upcoming: upcoming()
     }
-    if (native) return native.setReminder(JSON.stringify(state))
+    if (native) {
+      state.verse = store.verseNotifications
+      state.verses = await verseTexts().catch(() => ({}))
+      return native.setReminder(JSON.stringify(state))
+    }
     if (!('caches' in window)) return
     const cache = await caches.open(STATE_CACHE)
     const previous = await cache.match(STATE_URL).then(r => r?.json()).catch(() => null)
@@ -101,6 +127,14 @@ export function useReminder() {
     return 'ok'
   }
 
+  /** App Android: liga ou desliga o versículo ao longo do dia */
+  const setVerseNotifications = async enabled => {
+    if (enabled && !(await requestNativePermission())) return 'denied'
+    store.setVerseNotifications(enabled)
+    await syncState()
+    return 'ok'
+  }
+
   const disable = async () => {
     store.setReminderEnabled(false)
     if (native) return syncState()
@@ -131,5 +165,13 @@ export function useReminder() {
     return true
   }
 
-  return { supported: isNative || canSync(), notifySupported: isNative || canNotify(), syncState, enable, disable, test }
+  return {
+    supported: isNative || canSync(),
+    notifySupported: isNative || canNotify(),
+    syncState,
+    enable,
+    disable,
+    setVerseNotifications,
+    test
+  }
 }
