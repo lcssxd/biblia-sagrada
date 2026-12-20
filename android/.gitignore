@@ -5,5 +5,6 @@ local.properties
 *.aab
 *.jks
 *.keystore
+keystore.properties
 # Cópia do app web (npm run android:assets)
 app/src/main/assets/

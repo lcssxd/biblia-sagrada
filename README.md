@@ -49,6 +49,8 @@ cd android
 
 O arquivo fica em `android/app/build/outputs/apk/debug/`.
 
+No Android, o botão de instalar do site baixa o `biblia-sagrada.apk` da última release do GitHub. Para publicar uma versão, gere com `./gradlew assembleRelease` (a chave de assinatura é indicada em `android/keystore.properties`, fora do git, com `storeFile`, `storePassword`, `keyAlias` e `keyPassword`) e anexe o APK à release com esse nome.
+
 ## Versões
 
 O aplicativo possui as versões:

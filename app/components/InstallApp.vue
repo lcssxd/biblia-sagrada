@@ -20,6 +20,7 @@ import { useBibleStore } from '~/stores/bible'
 
 const store = useBibleStore()
 const { $pwa } = useNuxtApp()
+const toast = useToast()
 const deferredPrompt = ref(null)
 const showBanner = ref(false)
 
@@ -37,6 +38,8 @@ const onInstalled = () => {
 }
 
 onMounted(() => {
+  // No Android o botão baixa o APK: não depende de o navegador oferecer a instalação
+  if (offersAndroidApp()) showBanner.value = !isStandalone()
   window.addEventListener('beforeinstallprompt', onBeforeInstall)
   window.addEventListener('appinstalled', onInstalled)
 })
@@ -47,6 +50,12 @@ onBeforeUnmount(() => {
 })
 
 const installApp = async () => {
+  if (offersAndroidApp()) {
+    window.location.href = ANDROID_APK_URL
+    showBanner.value = false
+    toast.success('Baixando o app. Quando terminar, abra o arquivo para instalar')
+    return
+  }
   if (!deferredPrompt.value) return
   deferredPrompt.value.prompt()
   const { outcome } = await deferredPrompt.value.userChoice
