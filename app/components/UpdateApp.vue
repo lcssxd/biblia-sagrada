@@ -1,6 +1,6 @@
 <template>
   <Transition name="fade">
-    <div v-if="$pwa?.needRefresh" class="banner w-full max-w-full" role="alert">
+    <div v-if="visible" class="banner w-full max-w-full" role="alert">
       <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div class="flex min-w-0 flex-1 basis-48 items-center gap-3">
           <AppIcon name="arrow-path" class="size-6 text-color" />
@@ -10,7 +10,7 @@
           <button class="banner-btn-primary" :disabled="updating" @click.prevent="update">
             {{ updating ? 'Atualizando…' : 'Atualizar' }}
           </button>
-          <button class="banner-btn-secondary" @click.prevent="$pwa.cancelPrompt()">Depois</button>
+          <button class="banner-btn-secondary" @click.prevent="dismiss">Depois</button>
         </div>
       </div>
     </div>
@@ -19,9 +19,23 @@
 
 <script setup>
 const { $pwa } = useNuxtApp()
+const nativeUpdate = useNativeUpdate()
 const updating = ref(false)
 
+const visible = computed(() =>
+  isNative ? nativeUpdate.available.value && !nativeUpdate.dismissed.value : $pwa?.needRefresh
+)
+
+const dismiss = () => {
+  if (isNative) nativeUpdate.dismissed.value = true
+  else $pwa.cancelPrompt()
+}
+
 const update = async () => {
+  if (isNative) {
+    nativeUpdate.download()
+    return dismiss()
+  }
   updating.value = true
   try {
     // Ativa o novo service worker e recarrega a página com a versão nova

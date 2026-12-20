@@ -275,7 +275,7 @@
         <h2 class="title">Aplicativo</h2>
         <div class="divider-y">
           <button
-            v-if="$pwa?.needRefresh"
+            v-if="updateAvailable"
             class="flex items-center justify-between p-2 text-left font-semibold outline-hidden select-none"
             @click.prevent="applyUpdate"
           >
@@ -283,7 +283,7 @@
             <AppIcon name="arrow-path" class="size-5" />
           </button>
           <button
-            v-else-if="!isNative"
+            v-else
             class="flex items-center justify-between p-2 text-left outline-hidden select-none"
             :disabled="checking"
             @click.prevent="checkUpdates"
@@ -354,6 +354,8 @@ const removeOffline = async version => {
 
 const importInput = ref(null)
 const checking = ref(false)
+const nativeUpdate = useNativeUpdate()
+const updateAvailable = computed(() => (isNative ? nativeUpdate.available.value : $pwa?.needRefresh))
 
 const themePreview = {
   light: ['#f9fafb', '#d1d5db'],
@@ -468,16 +470,23 @@ const resetSettings = () => {
 const checkUpdates = async () => {
   checking.value = true
   try {
-    await $checkForUpdates?.()
-    // Dá um tempo para o novo service worker ser baixado
-    await new Promise(resolve => setTimeout(resolve, 1500))
-    if (!$pwa?.needRefresh) toast.info('Você já está na versão mais recente')
+    if (isNative) {
+      await nativeUpdate.check()
+    } else {
+      await $checkForUpdates?.()
+      // Dá um tempo para o novo service worker ser baixado
+      await new Promise(resolve => setTimeout(resolve, 1500))
+    }
+    if (!updateAvailable.value) toast.info('Você já está na versão mais recente')
+  } catch {
+    toast.error('Não foi possível verificar. Confira sua internet')
   } finally {
     checking.value = false
   }
 }
 
 const applyUpdate = async () => {
+  if (isNative) return nativeUpdate.download()
   await $pwa.updateServiceWorker(true)
   setTimeout(() => window.location.reload(), 1500)
 }
