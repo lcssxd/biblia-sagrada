@@ -11,6 +11,7 @@
           <UpdateApp />
           <InstallApp />
         </div>
+        <NarrationPlayer />
         <Footer />
       </div>
     </div>

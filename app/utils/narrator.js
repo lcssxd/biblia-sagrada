@@ -148,8 +148,9 @@ export function createNarrator({ speak, cancel, onFinish, onError }) {
     retries = 0
     intro = options.intro || ''
     status.value = options.paused ? 'paused' : 'playing'
-    const from = options.from ? verses.findIndex(v => v.verse === options.from.verse) : 0
-    goTo(Math.max(from, 0), false, from > -1 ? options.word || 0 : 0)
+    // Em outra versão o versículo pode estar agrupado com o anterior
+    const from = options.from ? verses.filter(v => v.verse <= options.from.verse).length - 1 : 0
+    goTo(Math.max(from, 0), false, options.word || 0)
   }
 
   return {

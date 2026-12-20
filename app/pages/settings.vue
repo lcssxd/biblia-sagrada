@@ -110,7 +110,7 @@
       </section>
 
       <!-- Narração -->
-      <section v-if="speechSupported" class="flex flex-col">
+      <section v-if="narrationSupported" class="flex flex-col">
         <h2 class="title">Narração</h2>
         <NarrationOptions sample />
       </section>
@@ -309,7 +309,7 @@ const toast = useToast()
 const { $pwa, $checkForUpdates } = useNuxtApp()
 const appVersion = useRuntimeConfig().public.appVersion
 
-const speechSupported = 'speechSynthesis' in window
+const narrationSupported = speechSupported()
 const wakeLock = useWakeLock()
 const reminder = useReminder()
 const reminderBusy = ref(false)

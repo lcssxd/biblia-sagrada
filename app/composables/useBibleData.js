@@ -57,6 +57,16 @@ export function loadBook(version, bookNumber) {
   })
 }
 
+/** Capítulo seguinte, passando para o próximo livro; null no fim da Bíblia */
+export function chapterAfter(index, bookNumber, chapter) {
+  const position = books.findIndex(b => b.book_number === bookNumber)
+  const book = books[position]
+  if (!book || !chapter) return null
+  const count = index.get(bookNumber) || 0
+  const target = chapter < count ? { book, chapter: chapter + 1 } : { book: books[position + 1], chapter: 1 }
+  return target.book ? { ...target, label: `${target.book.name} ${target.chapter}` } : null
+}
+
 /** Versículos de um capítulo */
 export async function loadChapter(version, bookNumber, chapter) {
   const { chapters } = await loadBook(version, bookNumber)

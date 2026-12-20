@@ -8,7 +8,7 @@ export const SPEECH_RATES = [
   { value: 1.5, name: 'Muito rápida' }
 ]
 
-const isSupported = () => typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window
+export const speechSupported = () => typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window
 
 const voices = shallowRef([])
 let listening = false
@@ -24,7 +24,7 @@ const refreshVoices = () => {
 }
 
 export function useVoices() {
-  if (isSupported()) {
+  if (speechSupported()) {
     if (!listening) {
       window.speechSynthesis.addEventListener?.('voiceschanged', refreshVoices)
       listening = true
@@ -62,7 +62,12 @@ const rhythm = new Map() // voz → ms por letra na velocidade 1
 let estimateTimer = null
 const stopEstimate = () => clearInterval(estimateTimer)
 
-const speakWith = (store, text, { onWord, onEnd, onError } = {}) => {
+export const cancelSpeech = () => {
+  stopEstimate()
+  if (speechSupported()) window.speechSynthesis.cancel()
+}
+
+export const speakWith = (store, text, { onWord, onEnd, onError } = {}) => {
   stopEstimate()
   const voice = voices.value.find(v => v.voiceURI === store.speechVoice) || voices.value[0]
   const own = new SpeechSynthesisUtterance(text)
@@ -110,43 +115,33 @@ const speakWith = (store, text, { onWord, onEnd, onError } = {}) => {
 /** Fala um exemplo com a voz e a velocidade escolhidas */
 export function useSpeechSample() {
   const store = useBibleStore()
+  const narration = useNarration()
   let sample = null
+  let resumeAfter = false // a narração espera o exemplo terminar
+
+  const finish = () => {
+    sample = null
+    if (resumeAfter) narration.resume()
+    resumeAfter = false
+  }
+
   // Só interrompe o próprio exemplo: o painel também abre durante a narração
   onBeforeUnmount(() => {
-    if (sample && sample === utterance) window.speechSynthesis.cancel()
+    if (sample && sample === utterance) cancelSpeech()
+    finish()
   })
   return onError => {
-    window.speechSynthesis.cancel()
+    if (narration.playing.value) resumeAfter = true
+    narration.pause()
+    cancelSpeech()
     speakWith(store, 'O Senhor é o meu pastor; nada me faltará.', {
-      onEnd: () => { sample = null },
-      onError: error => { if (error !== 'interrupted' && error !== 'canceled') onError?.(error) }
+      onEnd: finish,
+      onError: error => {
+        if (error === 'interrupted' || error === 'canceled') return
+        onError?.(error)
+        finish()
+      }
     })
     sample = utterance
   }
-}
-
-export function useSpeech({ onFinish, onError } = {}) {
-  const store = useBibleStore()
-  const supported = isSupported()
-  useVoices()
-
-  const narrator = createNarrator({
-    speak: (text, handlers) => speakWith(store, text, handlers),
-    cancel: () => {
-      stopEstimate()
-      if (supported) window.speechSynthesis.cancel()
-    },
-    onFinish,
-    onError
-  })
-
-  watch(() => [store.speechVoice, store.speechRate], narrator.restart)
-  // A tela fica ligada durante a narração: com ela apagada, o celular corta a voz
-  watch(narrator.playing, playing => { store.narrating = playing })
-  onBeforeUnmount(() => {
-    narrator.stop()
-    store.narrating = false
-  })
-
-  return { supported, ...narrator }
 }

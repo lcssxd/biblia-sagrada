@@ -125,6 +125,11 @@ describe('narrador', () => {
     expect(spoken).toEqual(['quatro cinco'])
   })
 
+  it('versículo agrupado em outra versão: começa no anterior', () => {
+    narrator.start(list('um', 'dois e três', ''), { from: { verse: 3 } })
+    expect(narrator.current.value.verse).toBe(2)
+  })
+
   it('mantém a contagem das palavras entre trechos', () => {
     const words = Array.from({ length: 90 }, (_, i) => `palavra${i}`)
     narrator.start(list(words.join(' ')))
