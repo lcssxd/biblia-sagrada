@@ -53,6 +53,7 @@ const onInteraction = () => {
 export function useWakeLock() {
   /** Liga ou desliga (segue a preferência do usuário) */
   const setEnabled = enabled => {
+    if (native) return native.setKeepAwake(Boolean(enabled))
     wanted = Boolean(enabled)
     if (!supported()) return
     if (!listening) {

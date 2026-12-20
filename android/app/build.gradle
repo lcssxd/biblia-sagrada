@@ -1,0 +1,45 @@
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'com.android.application'
+}
+
+// Mesma versão do app web (package.json): 4.1.0 → 40100
+def appVersion = new JsonSlurper().parse(file('../../package.json')).version as String
+def parts = appVersion.tokenize('.-').take(3).collect { it.toInteger() }
+
+android {
+    namespace 'com.lcssxd.bibliasagrada'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.lcssxd.bibliasagrada'
+        minSdk 26
+        targetSdk 35
+        versionCode parts[0] * 10000 + parts[1] * 100 + parts[2]
+        versionName appVersion
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+        encoding 'UTF-8'
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    androidResources {
+        // O padrão descarta pastas que começam com "_", e o Nuxt gera "_nuxt"
+        ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:!thumbs.db:!*~'
+    }
+}
+
+// Sem a cópia do app web o APK abriria em branco
+def webApp = file('src/main/assets/www/200.html')
+tasks.named('preBuild') {
+    doFirst {
+        if (!webApp.exists()) throw new GradleException('Falta o app web: rode "npm run android:assets" antes.')
+    }
+}

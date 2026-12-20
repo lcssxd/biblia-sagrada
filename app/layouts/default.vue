@@ -56,9 +56,10 @@ watch(
   { immediate: true }
 )
 
-// Tela ligada: pela preferência ou enquanto narra
+// Tela ligada: no app Android, conforme a preferência. No navegador, só enquanto
+// narra, porque com a tela apagada a voz é cortada
 const wakeLock = useWakeLock()
-watch(() => store.keepAwake || store.narrating, wakeLock.setEnabled, { immediate: true })
+watch(() => (isNative ? store.keepAwake : store.narrating), wakeLock.setEnabled, { immediate: true })
 
 onMounted(() => {
   setViewportHeight()

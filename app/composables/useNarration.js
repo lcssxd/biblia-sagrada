@@ -9,8 +9,9 @@ import { chapterAfter, loadChapter, loadIndex } from './useBibleData'
  * O Chrome do Android não permite: corta a voz quando a página fica escondida e
  * ignora novos pedidos de fala, sem avisar. Lá a narração pausa ao sair do app e
  * retoma ao voltar, sem controles na notificação (o "play" não teria efeito).
+ * O app Android não tem esse limite: usa a voz por um serviço próprio.
  */
-const speaksInBackground = () => !/Android/i.test(navigator.userAgent)
+const speaksInBackground = () => isNative || !/Android/i.test(navigator.userAgent)
 let narration = null
 
 const samePlace = (a, b) => Boolean(a && b) && a.book_number === b.book_number && a.chapter === b.chapter

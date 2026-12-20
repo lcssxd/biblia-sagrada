@@ -28,7 +28,39 @@ const silentAudioUrl = () => {
   return URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }))
 }
 
+/** App Android: o serviço nativo mantém a narração e mostra os controles */
+function useNativeMedia(handlers) {
+  let status = 'idle'
+  let title = ''
+  let scheduled = false
+
+  onNative('media', ({ action }) => handlers[action]?.())
+
+  // Estado e título costumam mudar juntos: um aviso só
+  const send = () => {
+    if (scheduled) return
+    scheduled = true
+    queueMicrotask(() => {
+      scheduled = false
+      native.setNarration(status, title)
+    })
+  }
+
+  return {
+    setStatus: value => {
+      status = value
+      send()
+    },
+    setTitle: value => {
+      title = value
+      if (status !== 'idle') send()
+    }
+  }
+}
+
 export function useBackgroundMedia(handlers) {
+  if (native) return useNativeMedia(handlers)
+
   const session = navigator.mediaSession
   let audio = null
 

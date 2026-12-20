@@ -9,7 +9,8 @@
     "generate": "nuxt generate && node scripts/patch-sw.mjs",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
-    "test": "vitest run"
+    "test": "vitest run",
+    "android:assets": "node scripts/android-assets.mjs"
   },
   "dependencies": {
     "@pinia/nuxt": "^1.0.3",

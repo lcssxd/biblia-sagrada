@@ -9,6 +9,8 @@ import { useBibleStore } from '~/stores/bible'
  * notificação. Quem decide quando acordar é o aparelho, então o aviso chega
  * a partir do horário, não no minuto exato.
  *
+ * No app Android, quem avisa é o próprio sistema (Reminder.java), com as mesmas regras.
+ *
  * Disponível no Chrome/Edge do Android com o app instalado. No iPhone e nos
  * outros navegadores, um app web só recebe notificações vindas de um servidor.
  */
@@ -25,6 +27,16 @@ const getRegistration = async () => {
   if (!('serviceWorker' in navigator)) return null
   return (await navigator.serviceWorker.getRegistration()) || null
 }
+
+/** App Android: pede a permissão de notificação (só pergunta na primeira vez) */
+const requestNativePermission = () =>
+  new Promise(resolve => {
+    const off = onNative('notifications', ({ granted }) => {
+      off()
+      resolve(granted)
+    })
+    native.requestNotifications()
+  })
 
 export function useReminder() {
   const store = useBibleStore()
@@ -44,18 +56,19 @@ export function useReminder() {
 
   /** Grava o que o service worker precisa saber (ele não lê o localStorage) */
   const syncState = async () => {
-    if (!('caches' in window)) return
-    const cache = await caches.open(STATE_CACHE)
-    const previous = await cache.match(STATE_URL).then(r => r?.json()).catch(() => null)
     const state = {
       enabled: store.reminderEnabled,
       time: store.reminderTime,
       silent: store.reminderSilent,
       lastRead: store.readingDays.at(-1) || null,
-      lastNotified: previous?.lastNotified || null,
       streak: store.streak,
       upcoming: upcoming()
     }
+    if (native) return native.setReminder(JSON.stringify(state))
+    if (!('caches' in window)) return
+    const cache = await caches.open(STATE_CACHE)
+    const previous = await cache.match(STATE_URL).then(r => r?.json()).catch(() => null)
+    state.lastNotified = previous?.lastNotified || null
     await cache.put(STATE_URL, new Response(JSON.stringify(state), { headers: { 'Content-Type': 'application/json' } }))
   }
 
@@ -64,6 +77,12 @@ export function useReminder() {
    * 'install' (precisa instalar o app) ou 'unsupported'.
    */
   const enable = async () => {
+    if (native) {
+      if (!(await requestNativePermission())) return 'denied'
+      store.setReminderEnabled(true)
+      await syncState()
+      return 'ok'
+    }
     if (!canSync()) return 'unsupported'
     const permission = await Notification.requestPermission()
     if (permission !== 'granted') return 'denied'
@@ -84,6 +103,7 @@ export function useReminder() {
 
   const disable = async () => {
     store.setReminderEnabled(false)
+    if (native) return syncState()
     const registration = await getRegistration()
     await registration?.periodicSync?.unregister(SYNC_TAG).catch(() => undefined)
     await syncState()
@@ -91,6 +111,11 @@ export function useReminder() {
 
   /** Mostra agora uma notificação igual à do lembrete */
   const test = async () => {
+    if (native) {
+      if (!(await requestNativePermission())) return false
+      await syncState()
+      return native.testReminder()
+    }
     if (!canNotify()) return false
     const permission = await Notification.requestPermission()
     const registration = await getRegistration()
@@ -106,5 +131,5 @@ export function useReminder() {
     return true
   }
 
-  return { supported: canSync(), notifySupported: canNotify(), syncState, enable, disable, test }
+  return { supported: isNative || canSync(), notifySupported: isNative || canNotify(), syncState, enable, disable, test }
 }

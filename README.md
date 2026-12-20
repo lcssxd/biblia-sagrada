@@ -30,6 +30,25 @@ O aplicativo da Bíblia Sagrada oferece várias funcionalidades úteis, incluind
 - Busca sem diferenciar acentos, com filtro por testamento.
 - Marcações de cada tradução exibidas corretamente; cópia apenas do texto.
 
+## App Android
+
+A pasta `android/` tem o aplicativo Android. Ele mostra o mesmo app web, embutido no APK (funciona sem internet), e acrescenta o que o navegador não permite:
+
+- Narração com o app fora da tela ou o celular bloqueado, com controles na notificação, na tela bloqueada e nos fones.
+- Lembrete diário pelo próprio Android.
+- Opção de manter a tela ligada.
+
+Para gerar o APK são necessários o JDK 17 e o SDK do Android (API 35):
+
+```bash
+npm run generate
+npm run android:assets
+cd android
+./gradlew assembleDebug
+```
+
+O arquivo fica em `android/app/build/outputs/apk/debug/`.
+
 ## Versões
 
 O aplicativo possui as versões:

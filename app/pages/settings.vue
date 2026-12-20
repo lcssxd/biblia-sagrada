@@ -82,7 +82,8 @@
               @click.prevent="store.setJustify(!store.justify)"
             ><span class="switch-thumb" /></button>
           </div>
-          <div v-if="wakeLock.supported" class="flex items-center justify-between gap-4 p-2 select-none">
+          <!-- Só no app Android: no navegador a tela já fica ligada enquanto narra -->
+          <div v-if="isNative" class="flex items-center justify-between gap-4 p-2 select-none">
             <span id="label-keep-awake">
               Manter a tela ligada
               <span class="block text-sm text-muted">A tela não apaga enquanto o app estiver aberto</span>
@@ -215,8 +216,8 @@
         </div>
       </section>
 
-      <!-- Offline -->
-      <section v-if="offline.supported" class="flex flex-col">
+      <!-- Offline (no app Android todas as versões já vêm junto) -->
+      <section v-if="offline.supported && !isNative" class="flex flex-col">
         <h2 class="title">Ler sem internet</h2>
         <p class="px-2 pt-2 text-sm text-muted select-none">
           Baixe as versões para ler mesmo sem conexão. Cada uma ocupa cerca de 4 MB no aparelho.
@@ -282,7 +283,7 @@
             <AppIcon name="arrow-path" class="size-5" />
           </button>
           <button
-            v-else
+            v-else-if="!isNative"
             class="flex items-center justify-between p-2 text-left outline-hidden select-none"
             :disabled="checking"
             @click.prevent="checkUpdates"
@@ -310,7 +311,6 @@ const { $pwa, $checkForUpdates } = useNuxtApp()
 const appVersion = useRuntimeConfig().public.appVersion
 
 const narrationSupported = speechSupported()
-const wakeLock = useWakeLock()
 const reminder = useReminder()
 const reminderBusy = ref(false)
 
@@ -374,7 +374,7 @@ const changeVersion = version => {
   toast.success(`Versão ${version} selecionada`)
 }
 
-const exportSettings = () => {
+const exportSettings = async () => {
   const data = {
     version: store.version,
     theme: store.theme,
@@ -393,10 +393,15 @@ const exportSettings = () => {
     marks: store.marks
   }
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+  const name = 'biblia-sagrada-export.json'
+  if (isNative) {
+    // Dentro do app não há "baixar arquivo": o Android pergunta onde guardar
+    return shareNativeFile(blob, name).catch(() => toast.error('Não foi possível exportar'))
+  }
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = 'biblia-sagrada-export.json'
+  link.download = name
   document.body.appendChild(link)
   link.click()
   document.body.removeChild(link)
