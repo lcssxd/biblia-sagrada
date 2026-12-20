@@ -52,7 +52,18 @@ export function useVoices() {
 // O navegador pode descartar a fala antes do fim se ninguém guardar a referência
 let utterance = null
 
-const speakWith = (store, text, { onEnd, onError } = {}) => {
+/*
+ * Palavra atual: o ideal é a própria voz avisar ("boundary"). Muitas não avisam
+ * (comum no Android e nas vozes online); aí a posição é estimada pelo tempo, com
+ * o ritmo medido nas falas anteriores da mesma voz.
+ */
+const voicesWithBoundary = new Set()
+const rhythm = new Map() // voz → ms por letra na velocidade 1
+let estimateTimer = null
+const stopEstimate = () => clearInterval(estimateTimer)
+
+const speakWith = (store, text, { onWord, onEnd, onError } = {}) => {
+  stopEstimate()
   const voice = voices.value.find(v => v.voiceURI === store.speechVoice) || voices.value[0]
   utterance = new SpeechSynthesisUtterance(text)
   utterance.lang = voice?.lang || 'pt-BR'
@@ -61,13 +72,35 @@ const speakWith = (store, text, { onEnd, onError } = {}) => {
   // Voz com defeito: "termina" na hora sem ter começado. Sem esta checagem, a
   // narração contínua passaria muda por todos os capítulos
   let started = false
+  let startedAt = 0
   const requestedAt = performance.now()
-  utterance.onstart = () => { started = true }
+  const voiceKey = voice?.voiceURI || ''
+  const rate = store.speechRate
+  utterance.onstart = () => {
+    started = true
+    startedAt = performance.now()
+    if (!onWord || voicesWithBoundary.has(voiceKey)) return
+    const msPerChar = (rhythm.get(voiceKey) || 68) / rate
+    estimateTimer = setInterval(() => {
+      onWord(Math.min(Math.floor((performance.now() - startedAt) / msPerChar), text.length - 1))
+    }, 120)
+  }
+  utterance.onboundary = event => {
+    if (!onWord || event.name === 'sentence') return
+    voicesWithBoundary.add(voiceKey)
+    stopEstimate()
+    onWord(event.charIndex)
+  }
   utterance.onend = () => {
+    stopEstimate()
+    if (started && text.length > 30) rhythm.set(voiceKey, ((performance.now() - startedAt) / text.length) * rate)
     if (!started && performance.now() - requestedAt < 100) onError?.('silent')
     else onEnd?.()
   }
-  utterance.onerror = event => onError?.(event.error)
+  utterance.onerror = event => {
+    stopEstimate()
+    onError?.(event.error)
+  }
   window.speechSynthesis.speak(utterance)
 }
 
@@ -91,7 +124,10 @@ export function useSpeech({ onFinish, onError } = {}) {
 
   const narrator = createNarrator({
     speak: (text, handlers) => speakWith(store, text, handlers),
-    cancel: () => supported && window.speechSynthesis.cancel(),
+    cancel: () => {
+      stopEstimate()
+      if (supported) window.speechSynthesis.cancel()
+    },
     onFinish,
     onError
   })

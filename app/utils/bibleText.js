@@ -22,6 +22,9 @@
 const escapeHtml = text =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
+const unescapeHtml = text =>
+  text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&')
+
 const normalizeSpaces = text =>
   text
     .replace(/‎/g, '')
@@ -90,6 +93,37 @@ export function verseToHtml(text, highlight = '') {
 
   if (highlight) html = highlightHtml(html, highlight)
   return html
+}
+
+/**
+ * Versículo dividido em palavras, para a narração: no HTML cada palavra fica em
+ * <span data-word="n">, e "words" tem as mesmas palavras, na mesma ordem.
+ * Uma palavra pode ocupar mais de um span ("S" + "ENHOR" em versalete).
+ */
+export function verseToWords(text) {
+  const words = []
+  let open = false // a próxima letra continua a palavra anterior?
+  let inNumber = false // nº de versículo embutido: aparece, mas não é lido
+  const html = verseToHtml(text).replace(/<[^>]+>|[^<\s]+|\s+/g, token => {
+    if (token[0] === '<') {
+      if (token.startsWith('<sup')) inNumber = true
+      if (token === '</sup>') {
+        inNumber = false
+        open = false
+      }
+      return token
+    }
+    if (!token.trim()) {
+      open = false
+      return token
+    }
+    if (inNumber) return token
+    if (open) words[words.length - 1] += unescapeHtml(token)
+    else words.push(unescapeHtml(token))
+    open = true
+    return `<span data-word="${words.length - 1}">${token}</span>`
+  })
+  return { html, words }
 }
 
 /** Texto puro (sem nenhuma marcação) – usado para copiar, compartilhar e buscar */

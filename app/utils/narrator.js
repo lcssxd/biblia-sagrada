@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue'
-import { verseToPlain } from './bibleText'
+import { verseToWords } from './bibleText'
 
 const MAX_CHUNK = 180
 
@@ -22,12 +22,15 @@ export const splitForSpeech = (text, max = MAX_CHUNK) => {
   return chunks
 }
 
+/** Posição no texto falado → nº da palavra */
+export const wordAt = (text, charIndex) => (text.slice(0, charIndex + 1).match(/ /g) || []).length
+
 /**
  * Narrador: lê uma lista de versículos, um por vez.
- * Pausar cancela a fala e continuar recomeça o versículo atual, porque o
+ * Pausar cancela a fala e continuar recomeça na palavra atual, porque o
  * "pause" nativo não funciona no Chrome do Android.
  *
- * @param speak    (texto, { onEnd, onError }) → começa a falar
+ * @param speak    (texto, { onWord, onEnd, onError }) → começa a falar; onWord recebe a posição no texto
  * @param cancel   interrompe a fala
  * @param onFinish ({ manual }) → fim da lista; devolve true se outra lista vem a seguir
  * @param onError  falha da voz (a narração fica pausada)
@@ -35,8 +38,10 @@ export const splitForSpeech = (text, max = MAX_CHUNK) => {
 export function createNarrator({ speak, cancel, onFinish, onError }) {
   const status = ref('idle') // 'idle' | 'playing' | 'paused'
   const current = ref(null) // versículo sendo lido
+  const word = ref(null) // nº da palavra sendo lida
   let verses = []
   let index = 0
+  let position = 0 // palavra em que a leitura (re)começa
   let intro = ''
   let session = 0 // respostas de falas canceladas são ignoradas
 
@@ -51,27 +56,42 @@ export function createNarrator({ speak, cancel, onFinish, onError }) {
     intro = ''
     status.value = 'idle'
     current.value = null
+    word.value = null
   }
 
   const finish = manual => {
     interrupt()
     verses = []
+    word.value = null
     if (!onFinish?.({ manual })) stop()
   }
 
   const speakCurrent = () => {
     interrupt()
     const id = session
-    const chunks = splitForSpeech(verseToPlain(verses[index].text))
-    if (intro) chunks.unshift(intro)
+    let first = position
+    const chunks = splitForSpeech(verseToWords(verses[index].text).words.slice(position).join(' ')).map(text => {
+      const chunk = { text, first }
+      first += text.split(' ').length
+      return chunk
+    })
+    if (intro) chunks.unshift({ text: intro, first: null })
+    const reach = value => {
+      position = value
+      word.value = value
+    }
     const next = () => {
       if (id !== session) return
       const chunk = chunks.shift()
       if (chunk === undefined) return goTo(index + 1, false)
-      speak(chunk, {
+      if (chunk.first !== null) reach(chunk.first)
+      speak(chunk.text, {
+        onWord: charIndex => {
+          if (id === session && chunk.first !== null) reach(chunk.first + wordAt(chunk.text, charIndex))
+        },
         onEnd: () => {
           if (id !== session) return
-          if (chunk === intro) intro = ''
+          if (chunk.first === null) intro = ''
           next()
         },
         onError: error => {
@@ -84,11 +104,13 @@ export function createNarrator({ speak, cancel, onFinish, onError }) {
     next()
   }
 
-  const goTo = (target, manual) => {
+  const goTo = (target, manual, fromWord = 0) => {
     if (!verses.length) return
     if (target >= verses.length) return finish(manual)
     index = Math.max(target, 0)
     if (manual) intro = ''
+    position = fromWord
+    word.value = fromWord || null
     current.value = verses[index]
     if (status.value === 'playing') speakCurrent()
   }
@@ -105,19 +127,26 @@ export function createNarrator({ speak, cancel, onFinish, onError }) {
     if (verses.length) speakCurrent()
   }
 
-  /** Começa uma lista; com "paused", só deixa pronta para continuar */
+  /**
+   * Começa uma lista, do início ou de um versículo ("from") e palavra ("word").
+   * Com "paused", só deixa pronta para continuar.
+   */
   const start = (list, options = {}) => {
     interrupt()
     verses = list.filter(v => v.text !== '')
     if (!verses.length) return stop()
     intro = options.intro || ''
     status.value = options.paused ? 'paused' : 'playing'
-    goTo(0, false)
+    const from = options.from ? verses.findIndex(v => v.verse === options.from.verse) : 0
+    goTo(Math.max(from, 0), false, from > -1 ? options.word || 0 : 0)
   }
 
   return {
     status,
     current,
+    word,
+    /** Lista terminada, esperando a próxima (capítulo carregando) */
+    waiting: () => status.value !== 'idle' && !verses.length,
     active: computed(() => status.value !== 'idle'),
     playing: computed(() => status.value === 'playing'),
     start,
@@ -126,7 +155,7 @@ export function createNarrator({ speak, cancel, onFinish, onError }) {
     resume,
     next: () => goTo(index + 1, true),
     previous: () => goTo(index - 1, true),
-    /** Recomeça o versículo atual (troca de voz ou velocidade) */
+    /** Recomeça na palavra atual (troca de voz ou velocidade) */
     restart: () => { if (status.value === 'playing' && verses.length) speakCurrent() }
   }
 }

@@ -81,6 +81,34 @@ describe('narrador', () => {
     expect(spoken).toEqual(['um', 'um'])
   })
 
+  it('acompanha a palavra e continua dela depois da pausa', () => {
+    narrator.start(list('No <i>princípio</i>, criou Deus'))
+    expect(narrator.word.value).toBe(0)
+    last.onWord(spoken[0].indexOf('criou'))
+    expect(narrator.word.value).toBe(2)
+    narrator.pause()
+    narrator.resume()
+    expect(spoken).toEqual(['No princípio, criou Deus', 'criou Deus'])
+    last.onWord('criou '.length)
+    expect(narrator.word.value).toBe(3)
+    narrator.previous() // volta ao começo do versículo
+    expect(spoken.at(-1)).toBe('No princípio, criou Deus')
+  })
+
+  it('começa no versículo e na palavra tocados', () => {
+    narrator.start(list('um dois', '', 'três quatro cinco'), { from: { verse: 3 }, word: 1 })
+    expect(narrator.current.value.verse).toBe(3)
+    expect(narrator.word.value).toBe(1)
+    expect(spoken).toEqual(['quatro cinco'])
+  })
+
+  it('mantém a contagem das palavras entre trechos', () => {
+    const words = Array.from({ length: 90 }, (_, i) => `palavra${i}`)
+    narrator.start(list(words.join(' ')))
+    end()
+    expect(words[narrator.word.value]).toBe(spoken[1].split(' ')[0])
+  })
+
   it('divide textos longos sem perder palavras', () => {
     const text = Array.from({ length: 80 }, (_, i) => `palavra${i}${i % 9 === 0 ? ',' : ''}`).join(' ')
     const chunks = splitForSpeech(text)

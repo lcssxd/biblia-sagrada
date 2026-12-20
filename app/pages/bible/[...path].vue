@@ -22,11 +22,11 @@
           </button>
         </div>
         <button
-          v-else-if="view.chapter && speech.supported && !speech.active.value"
+          v-else-if="view.chapter && speech.supported && !(speech.active.value && following)"
           class="icon-btn"
           title="Ouvir capítulo"
           aria-label="Ouvir capítulo"
-          @click.prevent="speech.start(chapterVerses)"
+          @click.prevent="listenChapter"
         >
           <AppIcon name="speaker-wave" class="size-5" />
         </button>
@@ -68,9 +68,11 @@
       class="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto"
       @touchstart.passive="onTouchStart"
       @touchend.passive="onTouchEnd"
+      @touchmove.passive="scrolledAt = Date.now()"
+      @wheel.passive="scrolledAt = Date.now()"
     >
       <Loading v-if="loading" />
-      <Transition v-else :name="transitionName" mode="out-in" appear @enter="restoreScroll" @after-enter="transitionName = 'fade'">
+      <Transition v-else :name="transitionName" mode="out-in" appear @enter="onEnter" @after-enter="transitionName = 'fade'">
         <div :key="viewKey" class="min-h-full">
           <!-- Lista de livros -->
           <template v-if="!view.book">
@@ -132,7 +134,7 @@
           </div>
 
           <!-- Versículos -->
-          <div v-else class="flex min-h-full flex-col">
+          <div v-else class="flex min-h-full flex-col" :class="{ narrating: speech.active.value }" :data-view="viewKey">
             <div class="mb-auto flex flex-col" :class="{ 'text-justify': store.justify }" :style="{ lineHeight: store.lineHeightValue }">
               <template v-for="block in blocks" :key="block.key">
                 <template v-for="(story, i) in block.stories" :key="`story-${i}`">
@@ -152,11 +154,11 @@
                       role="button"
                       tabindex="0"
                       :aria-pressed="isSelected(verseItem)"
-                      @click="toggleVerse(verseItem)"
+                      @click="onVerseClick($event, verseItem)"
                       @keydown.enter.space.prevent="toggleVerse(verseItem)"
                     >
                       <span class="superscript">{{ verseItem.verse }}</span>
-                      {{ ' ' }}<span v-html="verseToHtml(verseItem.text)" />
+                      {{ ' ' }}<span v-html="verseHtml(verseItem)" />
                       <span
                         v-if="store.markOf(verseItem)?.note"
                         role="button"
@@ -179,10 +181,10 @@
                     class="px-2 text-left outline-hidden transition duration-100 select-none"
                     :class="verseClasses(verseItem)"
                     :aria-pressed="isSelected(verseItem)"
-                    @click.prevent="toggleVerse(verseItem)"
+                    @click.prevent="onVerseClick($event, verseItem)"
                   >
                     <span class="superscript">{{ verseItem.verse }}</span>
-                    {{ ' ' }}<span v-html="verseToHtml(verseItem.text)" />
+                    {{ ' ' }}<span v-html="verseHtml(verseItem)" />
                     <span
                       v-if="store.markOf(verseItem)?.note"
                       role="button"
@@ -250,25 +252,27 @@
 
     <!-- Controles da narração: fora da rolagem, continuam ao trocar de capítulo -->
     <div v-if="speech.active.value" class="player-bar" role="toolbar" aria-label="Controles da narração">
-      <span class="min-w-0 flex-1 truncate pl-1 text-sm font-semibold">{{ narrationLabel }}</span>
-      <button class="icon-btn" title="Versículo anterior" aria-label="Versículo anterior" @click.prevent="speech.previous()">
-        <AppIcon name="skip-previous" class="size-5" />
-      </button>
-      <button
-        class="icon-btn"
-        :title="speech.playing.value ? 'Pausar' : 'Continuar'"
-        :aria-label="speech.playing.value ? 'Pausar narração' : 'Continuar narração'"
-        @click.prevent="speech.playing.value ? speech.pause() : speech.resume()"
-      ><AppIcon :name="speech.playing.value ? 'pause' : 'play'" class="size-6" /></button>
-      <button class="icon-btn" title="Próximo versículo" aria-label="Próximo versículo" @click.prevent="speech.next()">
-        <AppIcon name="skip-next" class="size-5" />
-      </button>
-      <button class="icon-btn" title="Parar" aria-label="Parar narração" @click.prevent="speech.stop()">
-        <AppIcon name="stop" class="size-6" />
-      </button>
-      <button class="icon-btn" title="Voz e velocidade" aria-label="Opções da narração" @click.prevent="sheet = 'narration'">
-        <AppIcon name="cog-8-tooth" class="size-5" />
-      </button>
+      <button class="max-w-full truncate px-2 pt-1 font-semibold" title="Ir para o versículo narrado" @click.prevent="goToNarrated">{{ narrationLabel }}</button>
+      <div class="flex items-center justify-center gap-2">
+        <button class="icon-btn" title="Versículo anterior" aria-label="Versículo anterior" @click.prevent="speech.previous()">
+          <AppIcon name="skip-previous" class="size-5" />
+        </button>
+        <button
+          class="icon-btn"
+          :title="speech.playing.value ? 'Pausar' : 'Continuar'"
+          :aria-label="speech.playing.value ? 'Pausar narração' : 'Continuar narração'"
+          @click.prevent="speech.playing.value ? speech.pause() : speech.resume()"
+        ><AppIcon :name="speech.playing.value ? 'pause' : 'play'" class="size-6" /></button>
+        <button class="icon-btn" title="Próximo versículo" aria-label="Próximo versículo" @click.prevent="speech.next()">
+          <AppIcon name="skip-next" class="size-5" />
+        </button>
+        <button class="icon-btn" title="Parar" aria-label="Parar narração" @click.prevent="speech.stop()">
+          <AppIcon name="stop" class="size-6" />
+        </button>
+        <button class="icon-btn" title="Voz e velocidade" aria-label="Opções da narração" @click.prevent="sheet = 'narration'">
+          <AppIcon name="cog-8-tooth" class="size-5" />
+        </button>
+      </div>
     </div>
 
     <BottomSheet :open="sheet === 'narration'" title="Narração" @close="sheet = null">
@@ -367,12 +371,17 @@ const { books, db, findBookBySlug, copyright } = useBooks()
 const speech = useSpeech({
   // Fim do capítulo: segue para o próximo (sempre que for pelo botão "próximo")
   onFinish: ({ manual }) => {
-    const target = nextChapter.value
+    const from = speech.current.value
+    const target = chapterAfter(from.book_number, from.chapter)
     if (!target || (!manual && !store.speechContinuous)) return false
-    continuing = target
-    transitionName.value = 'slide-next'
-    // "replace": ouvir vários capítulos não enche o histórico do botão voltar
-    navigateTo(bibleUrl(target.book, target.chapter), { replace: true })
+    continueIn(target)
+    // Quem está lendo outro capítulo continua onde está
+    if (following.value) {
+      heading.value = target
+      transitionName.value = 'slide-next'
+      // "replace": ouvir vários capítulos não enche o histórico do botão voltar
+      navigateTo(bibleUrl(target.book, target.chapter), { replace: true })
+    }
     return true
   },
   onError: error => {
@@ -382,9 +391,6 @@ const speech = useSpeech({
 })
 const { copy } = useCopy()
 const toast = useToast()
-
-let continuing = null // próximo capítulo da narração, enquanto carrega
-let viewData = null // dados do livro na última troca de tela
 
 const loading = ref(true)
 const chapterIndex = shallowRef(new Map()) // livro → nº de capítulos
@@ -443,8 +449,7 @@ const sync = async () => {
     console.error(error)
     if (token === syncToken) {
       toast.error('Não foi possível carregar a versão')
-      continuing = null
-      speech.stop()
+      heading.value = null
     }
   } finally {
     if (token === syncToken) loading.value = false
@@ -487,7 +492,7 @@ const verseClasses = verseItem => {
     'selected-verse': isSelected(verseItem),
     'favorited-verse': store.isFavorite(verseItem) && !color,
     [`mark-${color}`]: Boolean(color),
-    'reading-verse': speech.current.value?.verse === verseItem.verse && speech.current.value?.chapter === verseItem.chapter
+    'reading-verse': Boolean(speech.current.value) && keyOf(speech.current.value) === keyOf(verseItem)
   }
 }
 
@@ -506,35 +511,117 @@ const linkedVerses = computed(() => {
   return chapterVerses.value.filter(v => numbers.has(v.verse))
 })
 
-watch(view, (now, before) => {
+watch(view, () => {
   selected.value = [...linkedVerses.value]
-  const changed = now.book !== before?.book || now.chapter !== before?.chapter || bookData.value !== viewData
-  viewData = bookData.value
-  if (!changed) return
-  const expected = continuing && continuing.book === now.book && continuing.chapter === now.chapter
-  continuing = null
-  // Chegou ao capítulo seguinte da narração; qualquer outra troca (capítulo ou versão) para a voz
-  if (expected && speech.active.value) {
-    speech.start(chapterVerses.value, {
-      intro: `${now.book.name}, capítulo ${now.chapter}.`,
-      paused: !speech.playing.value
-    })
-  } else {
-    speech.stop()
-  }
+  heading.value = null
 })
 
 /* ---------- Ouvir o capítulo ---------- */
-const narrationLabel = computed(() => {
+// A narração não depende da tela: dá para abrir outro capítulo enquanto ela segue
+const heading = shallowRef(null) // capítulo da narração para onde a tela está indo
+const scrolledAt = ref(0) // última rolagem feita pela pessoa
+
+/** A tela está (ou está chegando) no capítulo narrado? */
+const following = computed(() => {
   const verseItem = speech.current.value
-  return verseItem && verseItem.chapter === view.value.chapter ? `${currentName.value}:${verseItem.verse}` : currentName.value
+  const place = heading.value || view.value
+  return Boolean(verseItem) && place.book?.book_number === verseItem.book_number && place.chapter === verseItem.chapter
 })
 
-// Acompanha o versículo lido na tela
-watch(speech.current, verseItem => {
-  if (!verseItem) return
-  document.getElementById(`verse-${verseItem.verse}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+// O texto narrado é o da versão anterior
+watch(() => store.version, () => speech.stop())
+
+const listenChapter = () => speech.start(chapterVerses.value)
+
+const continueIn = async target => {
+  try {
+    const verses = await loadChapter(store.version, target.book.book_number, target.chapter)
+    // Nesse meio-tempo pode ter parado ou ido para outro ponto
+    if (!speech.waiting()) return
+    speech.start(verses, {
+      intro: `${target.book.name}, capítulo ${target.chapter}.`,
+      paused: !speech.playing.value
+    })
+  } catch (error) {
+    console.error(error)
+    if (!speech.waiting()) return
+    speech.stop()
+    toast.error('Não foi possível carregar o próximo capítulo')
+  }
+}
+
+const narrationLabel = computed(() => {
+  const verseItem = speech.current.value
+  if (!verseItem) return ''
+  return `${books.find(b => b.book_number === verseItem.book_number)?.name} ${verseItem.chapter}:${verseItem.verse}`
 })
+
+/** Só separa as palavras durante a narração, para a leitura normal seguir leve */
+const verseHtml = verseItem => (speech.active.value ? verseToWords(verseItem.text).html : verseToHtml(verseItem.text))
+
+/** Narrando, tocar numa palavra leva a narração até ela; o número do versículo seleciona */
+const onVerseClick = (event, verseItem) => {
+  const target = speech.active.value && event.target.closest?.('[data-word]')
+  if (!target) return toggleVerse(verseItem)
+  scrolledAt.value = 0
+  speech.start(chapterVerses.value, { from: verseItem, word: Number(target.dataset.word) })
+}
+
+/** Versículo narrado na tela atual (o capítulo que está saindo também pode estar no DOM) */
+const narratedElement = () => {
+  const verseItem = speech.current.value
+  if (!verseItem || !following.value) return null
+  return scroller.value?.querySelector(`[data-view="${verseItem.book_number}-${verseItem.chapter}"] #verse-${verseItem.verse}`)
+}
+
+const centerOn = element => {
+  const container = scroller.value
+  // Rolou há pouco: pode estar procurando outro trecho, não puxa de volta
+  if (!container || !element || Date.now() - scrolledAt.value < 5000) return
+  const box = container.getBoundingClientRect()
+  const rect = element.getBoundingClientRect()
+  const top = rect.top - box.top + container.scrollTop - Math.max((box.height - rect.height) / 2, 16)
+  container.scrollTo({ top: Math.max(top, 0), behavior: 'smooth' })
+}
+
+/** Acompanha a palavra na tela (versículo maior que a tela) */
+const followWord = element => {
+  const box = scroller.value.getBoundingClientRect()
+  const rect = element.getBoundingClientRect()
+  if (rect.top < box.top || rect.bottom > box.bottom - 70) centerOn(element)
+}
+
+const highlightWord = () => {
+  scroller.value?.querySelectorAll('.reading-word').forEach(el => el.classList.remove('reading-word'))
+  const word = speech.word.value
+  if (word === null) return
+  const parts = narratedElement()?.querySelectorAll(`[data-word="${word}"]`) || []
+  parts.forEach(el => el.classList.add('reading-word'))
+  return parts[0]
+}
+
+// "post": as palavras já estão na tela
+watch(speech.current, () => centerOn(narratedElement()), { flush: 'post' })
+watch([speech.word, speech.current, view], ([, now], [, before]) => {
+  const element = highlightWord()
+  if (element && now === before) followWord(element)
+}, { flush: 'post' })
+
+/** Toque no nome do versículo narrado: volta até ele */
+const goToNarrated = () => {
+  const verseItem = speech.current.value
+  if (!verseItem) return
+  scrolledAt.value = 0
+  if (following.value) return centerOn(narratedElement())
+  const book = books.find(b => b.book_number === verseItem.book_number)
+  navigateTo(bibleUrl(book, verseItem.chapter))
+}
+
+const onEnter = () => {
+  restoreScroll()
+  highlightWord()
+  if (!linkedVerses.value.length) centerOn(narratedElement())
+}
 
 /* ---------- Marcar (cor e anotação) ---------- */
 const sheet = ref(null) // 'mark' | 'share' | 'compare' | 'narration' | null
@@ -616,13 +703,16 @@ const previousChapter = computed(() => {
   return { book: previous, chapter: last, label: `${previous.name} ${last}` }
 })
 
-const nextChapter = computed(() => {
-  const { book, chapter } = view.value
+function chapterAfter(bookNumber, chapter) {
+  const index = books.findIndex(b => b.book_number === bookNumber)
+  const book = books[index]
   if (!book || !chapter) return null
-  if (chapter < chapterCount.value) return { book, chapter: chapter + 1, label: `${book.name} ${chapter + 1}` }
-  const next = books[bookIndex.value + 1]
+  if (chapter < (chapterIndex.value.get(bookNumber) || 0)) return { book, chapter: chapter + 1, label: `${book.name} ${chapter + 1}` }
+  const next = books[index + 1]
   return next ? { book: next, chapter: 1, label: `${next.name} 1` } : null
-})
+}
+
+const nextChapter = computed(() => chapterAfter(view.value.book?.book_number, view.value.chapter))
 
 const goToChapter = (target, direction) => {
   if (!target) return

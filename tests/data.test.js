@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import books from '~/assets/json/books.json'
 import db from '~/assets/json/db.json'
 import { bibleUrl, bookSlug } from '~/composables/useBibleData.js'
-import { verseToHtml, verseToPlain } from '~/utils/bibleText.js'
+import { verseToHtml, verseToPlain, verseToWords } from '~/utils/bibleText.js'
 
 const root = path.resolve('public/data/versions')
 const read = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'))
@@ -33,6 +33,7 @@ describe.each(db.versions.map(v => v.abbrev))('dados da versão %s', version => 
 
   it('cada livro bate com o índice e não vaza marcações no texto copiado', () => {
     let total = 0
+    const mismatches = []
     for (const book of books) {
       const data = read(`${version}/${book.book_number}.json`)
       const chapters = Object.keys(data.chapters).map(Number)
@@ -44,10 +45,16 @@ describe.each(db.versions.map(v => v.abbrev))('dados da versão %s', version => 
           // Colchetes legítimos ficam (variantes textuais); tags nunca
           expect(plain, `${version} ${book.name} ${verse}`).not.toMatch(/<\/?[a-zA-Z][^>]*>/)
           expect(verseToHtml(text)).not.toMatch(/<(script|font|FI|FO|CL|CM|pb)/i)
+          // Narração: mesmas letras do texto copiado, e cada palavra tem seu lugar na tela
+          const { html, words } = verseToWords(text)
+          const letters = s => s.replace(/\s/g, '')
+          if (letters(words.join('')) !== letters(plain)) mismatches.push(`${book.name} ${verse}: ${words.join(' ')} | ${plain}`)
+          if (new Set([...html.matchAll(/data-word="(\d+)"/g)].map(m => m[1])).size !== words.length) mismatches.push(`spans ${book.name} ${verse}`)
           total++
         }
       }
     }
+    expect(mismatches).toEqual([])
     expect(total).toBeGreaterThan(31000)
   })
 })
