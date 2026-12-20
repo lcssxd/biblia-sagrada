@@ -22,14 +22,13 @@
           </button>
         </div>
         <button
-          v-else-if="view.chapter && speech.supported"
+          v-else-if="view.chapter && speech.supported && !speech.active.value"
           class="icon-btn"
-          :title="speech.playing.value ? 'Parar leitura' : 'Ouvir capítulo'"
-          :aria-label="speech.playing.value ? 'Parar leitura' : 'Ouvir capítulo'"
-          :aria-pressed="speech.playing.value"
-          @click.prevent="toggleListen"
+          title="Ouvir capítulo"
+          aria-label="Ouvir capítulo"
+          @click.prevent="speech.start(chapterVerses)"
         >
-          <AppIcon :name="speech.playing.value ? 'stop' : 'speaker-wave'" class="size-5" />
+          <AppIcon name="speaker-wave" class="size-5" />
         </button>
         <span v-else-if="view.book && !view.chapter" class="text-sm font-normal whitespace-nowrap opacity-75">
           {{ chapterCount }} capítulos
@@ -249,6 +248,33 @@
       </Transition>
     </div>
 
+    <!-- Controles da narração: fora da rolagem, continuam ao trocar de capítulo -->
+    <div v-if="speech.active.value" class="player-bar" role="toolbar" aria-label="Controles da narração">
+      <span class="min-w-0 flex-1 truncate pl-1 text-sm font-semibold">{{ narrationLabel }}</span>
+      <button class="icon-btn" title="Versículo anterior" aria-label="Versículo anterior" @click.prevent="speech.previous()">
+        <AppIcon name="skip-previous" class="size-5" />
+      </button>
+      <button
+        class="icon-btn"
+        :title="speech.playing.value ? 'Pausar' : 'Continuar'"
+        :aria-label="speech.playing.value ? 'Pausar narração' : 'Continuar narração'"
+        @click.prevent="speech.playing.value ? speech.pause() : speech.resume()"
+      ><AppIcon :name="speech.playing.value ? 'pause' : 'play'" class="size-6" /></button>
+      <button class="icon-btn" title="Próximo versículo" aria-label="Próximo versículo" @click.prevent="speech.next()">
+        <AppIcon name="skip-next" class="size-5" />
+      </button>
+      <button class="icon-btn" title="Parar" aria-label="Parar narração" @click.prevent="speech.stop()">
+        <AppIcon name="stop" class="size-6" />
+      </button>
+      <button class="icon-btn" title="Voz e velocidade" aria-label="Opções da narração" @click.prevent="sheet = 'narration'">
+        <AppIcon name="cog-8-tooth" class="size-5" />
+      </button>
+    </div>
+
+    <BottomSheet :open="sheet === 'narration'" title="Narração" @close="sheet = null">
+      <NarrationOptions />
+    </BottomSheet>
+
     <!-- Marcar: cor e anotação -->
     <BottomSheet :open="sheet === 'mark'" :title="markTitle" @close="sheet = null">
       <div class="flex flex-col gap-4">
@@ -338,9 +364,27 @@ const store = useBibleStore()
 const route = useRoute()
 const router = useRouter()
 const { books, db, findBookBySlug, copyright } = useBooks()
-const speech = useSpeech()
+const speech = useSpeech({
+  // Fim do capítulo: segue para o próximo (sempre que for pelo botão "próximo")
+  onFinish: ({ manual }) => {
+    const target = nextChapter.value
+    if (!target || (!manual && !store.speechContinuous)) return false
+    continuing = target
+    transitionName.value = 'slide-next'
+    // "replace": ouvir vários capítulos não enche o histórico do botão voltar
+    navigateTo(bibleUrl(target.book, target.chapter), { replace: true })
+    return true
+  },
+  onError: error => {
+    console.error('Erro na narração:', error)
+    toast.error('A voz parou de responder. Toque em continuar ou escolha outra voz.')
+  }
+})
 const { copy } = useCopy()
 const toast = useToast()
+
+let continuing = null // próximo capítulo da narração, enquanto carrega
+let viewData = null // dados do livro na última troca de tela
 
 const loading = ref(true)
 const chapterIndex = shallowRef(new Map()) // livro → nº de capítulos
@@ -397,7 +441,11 @@ const sync = async () => {
     if (previous.book === book && previous.chapter === chapter && versesPart) nextTick(restoreScroll)
   } catch (error) {
     console.error(error)
-    if (token === syncToken) toast.error('Não foi possível carregar a versão')
+    if (token === syncToken) {
+      toast.error('Não foi possível carregar a versão')
+      continuing = null
+      speech.stop()
+    }
   } finally {
     if (token === syncToken) loading.value = false
   }
@@ -460,18 +508,27 @@ const linkedVerses = computed(() => {
 
 watch(view, (now, before) => {
   selected.value = [...linkedVerses.value]
-  // Trocou de capítulo ou de versão: para a leitura em voz alta
-  if (now.book !== before?.book || now.chapter !== before?.chapter || bookData.value !== lastSpokenData) speech.stop()
+  const changed = now.book !== before?.book || now.chapter !== before?.chapter || bookData.value !== viewData
+  viewData = bookData.value
+  if (!changed) return
+  const expected = continuing && continuing.book === now.book && continuing.chapter === now.chapter
+  continuing = null
+  // Chegou ao capítulo seguinte da narração; qualquer outra troca (capítulo ou versão) para a voz
+  if (expected && speech.active.value) {
+    speech.start(chapterVerses.value, {
+      intro: `${now.book.name}, capítulo ${now.chapter}.`,
+      paused: !speech.playing.value
+    })
+  } else {
+    speech.stop()
+  }
 })
 
 /* ---------- Ouvir o capítulo ---------- */
-let lastSpokenData = null
-
-const toggleListen = () => {
-  if (speech.playing.value) return speech.stop()
-  lastSpokenData = bookData.value
-  speech.play(chapterVerses.value)
-}
+const narrationLabel = computed(() => {
+  const verseItem = speech.current.value
+  return verseItem && verseItem.chapter === view.value.chapter ? `${currentName.value}:${verseItem.verse}` : currentName.value
+})
 
 // Acompanha o versículo lido na tela
 watch(speech.current, verseItem => {
@@ -480,7 +537,7 @@ watch(speech.current, verseItem => {
 })
 
 /* ---------- Marcar (cor e anotação) ---------- */
-const sheet = ref(null) // 'mark' | 'compare' | null
+const sheet = ref(null) // 'mark' | 'share' | 'compare' | 'narration' | null
 const markTargets = ref([])
 const markDraft = reactive({ color: null, note: '' })
 

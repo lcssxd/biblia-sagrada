@@ -51,6 +51,11 @@ export const useBibleStore = defineStore('bible', {
     justify: false,
     paragraphMode: false,
     keepAwake: false,
+    // Narração (a voz é a do aparelho; vazio = automática)
+    speechVoice: '',
+    speechRate: 0.95,
+    speechContinuous: true,
+    narrating: false, // não é salvo: mantém a tela ligada enquanto narra
     // Dia atual em Brasília; atualizado pelo layout quando o dia vira
     today: dayKey(),
     // Dias em que o versículo do dia foi lido ("AAAA-MM-DD")
@@ -108,6 +113,9 @@ export const useBibleStore = defineStore('bible', {
       this.justify = localStorage.getItem('justify') === 'true'
       this.paragraphMode = localStorage.getItem('paragraphMode') === 'true'
       this.keepAwake = localStorage.getItem('keepAwake') === 'true'
+      this.speechVoice = localStorage.getItem('speechVoice') || ''
+      this.setSpeechRate(localStorage.getItem('speechRate') || 0.95)
+      this.speechContinuous = localStorage.getItem('speechContinuous') !== 'false'
 
       const readingDays = readJSON('readingDays', [])
       this.setReadingDays(Array.isArray(readingDays) ? readingDays : [])
@@ -209,6 +217,22 @@ export const useBibleStore = defineStore('bible', {
     setReminderSilent(payload) {
       this.reminderSilent = Boolean(payload)
       localStorage.setItem('reminderSilent', String(this.reminderSilent))
+    },
+
+    setSpeechVoice(payload) {
+      this.speechVoice = String(payload || '')
+      localStorage.setItem('speechVoice', this.speechVoice)
+    },
+
+    setSpeechRate(payload) {
+      const rate = Number(payload)
+      this.speechRate = rate >= 0.5 && rate <= 2 ? rate : 0.95
+      localStorage.setItem('speechRate', String(this.speechRate))
+    },
+
+    setSpeechContinuous(payload) {
+      this.speechContinuous = Boolean(payload)
+      localStorage.setItem('speechContinuous', String(this.speechContinuous))
     },
 
     /** Manter a tela ligada enquanto o app estiver aberto */

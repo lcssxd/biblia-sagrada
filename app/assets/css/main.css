@@ -178,6 +178,10 @@
   }
 
   /* Barra de ações dos versículos selecionados */
+  .player-bar {
+    @apply flex shrink-0 items-center gap-0.5 border-t border-gray-300 bg-gray-200 px-2 py-1 select-none dark:border-gray-600 dark:bg-gray-700 old:border-brown-300 old:bg-brown-200;
+  }
+
   .selection-bar {
     @apply pointer-events-auto mx-auto grid w-full max-w-md grid-cols-5 gap-0.5 rounded-2xl border border-gray-300/80 bg-gray-200/95 p-1 shadow-lg backdrop-blur-sm dark:border-gray-600/80 dark:bg-gray-700/95 old:border-brown-300/80 old:bg-brown-200/95;
   }

@@ -55,9 +55,9 @@ watch(
   { immediate: true }
 )
 
-// "Manter a tela ligada" acompanha a preferência
+// Tela ligada: pela preferência ou enquanto narra
 const wakeLock = useWakeLock()
-watch(() => store.keepAwake, wakeLock.setEnabled, { immediate: true })
+watch(() => store.keepAwake || store.narrating, wakeLock.setEnabled, { immediate: true })
 
 onMounted(() => {
   setViewportHeight()

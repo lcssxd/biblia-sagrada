@@ -109,6 +109,12 @@
         </div>
       </section>
 
+      <!-- Narração -->
+      <section v-if="speechSupported" class="flex flex-col">
+        <h2 class="title">Narração</h2>
+        <NarrationOptions sample />
+      </section>
+
       <!-- Tema -->
       <section class="flex flex-col">
         <h2 class="title">Tema</h2>
@@ -303,6 +309,7 @@ const toast = useToast()
 const { $pwa, $checkForUpdates } = useNuxtApp()
 const appVersion = useRuntimeConfig().public.appVersion
 
+const speechSupported = 'speechSynthesis' in window
 const wakeLock = useWakeLock()
 const reminder = useReminder()
 const reminderBusy = ref(false)
@@ -377,6 +384,8 @@ const exportSettings = () => {
     justify: store.justify,
     paragraphMode: store.paragraphMode,
     keepAwake: store.keepAwake,
+    speechRate: store.speechRate,
+    speechContinuous: store.speechContinuous,
     reminderTime: store.reminderTime,
     reminderSilent: store.reminderSilent,
     readingDays: store.readingDays,
@@ -413,6 +422,8 @@ const importSettings = event => {
       if (typeof imported.justify === 'boolean') store.setJustify(imported.justify)
       if (typeof imported.paragraphMode === 'boolean') store.setParagraphMode(imported.paragraphMode)
       if (typeof imported.keepAwake === 'boolean') store.setKeepAwake(imported.keepAwake)
+      if (imported.speechRate) store.setSpeechRate(imported.speechRate)
+      if (typeof imported.speechContinuous === 'boolean') store.setSpeechContinuous(imported.speechContinuous)
       if (typeof imported.reminderTime === 'string') store.setReminderTime(imported.reminderTime)
       if (typeof imported.reminderSilent === 'boolean') store.setReminderSilent(imported.reminderSilent)
       if (Array.isArray(imported.readingDays)) store.setReadingDays([...store.readingDays, ...imported.readingDays])
@@ -441,6 +452,9 @@ const resetSettings = () => {
   store.setJustify(false)
   store.setParagraphMode(false)
   store.setKeepAwake(false)
+  store.setSpeechVoice('')
+  store.setSpeechRate(0.95)
+  store.setSpeechContinuous(true)
   store.setReminderTime('08:00')
   store.setReminderSilent(false)
   toast.success('Configurações restauradas')
