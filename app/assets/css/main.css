@@ -53,6 +53,17 @@
     @apply h-full-screen flex w-full justify-center overflow-hidden bg-gray-50/75 dark:bg-gray-800/75 old:bg-brown-50/75;
   }
 
+  /* App instalado: preso às bordas da janela. Depois de recarregar (botão
+     "Atualizar"), o Android pode informar uma altura de tela maior que a visível,
+     e o menu inferior ficava para fora até fechar o app */
+  @media (display-mode: standalone) {
+    .app {
+      position: fixed;
+      inset: 0;
+      height: auto;
+    }
+  }
+
   .body {
     @apply relative flex h-full w-full max-w-2xl min-w-0 flex-col bg-gray-50 text-gray-800 transition-all duration-100 dark:bg-gray-800 dark:text-gray-50 old:bg-brown-50 old:text-brown-800;
   }
