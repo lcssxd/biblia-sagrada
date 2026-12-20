@@ -2,6 +2,8 @@ import { computed, ref } from 'vue'
 import { verseToWords } from './bibleText'
 
 const MAX_CHUNK = 180
+const MAX_RETRIES = 3
+const RETRY_DELAY = 250
 
 /**
  * Divide o texto em trechos curtos, de preferência na pontuação. Algumas vozes
@@ -33,7 +35,7 @@ export const wordAt = (text, charIndex) => (text.slice(0, charIndex + 1).match(/
  * @param speak    (texto, { onWord, onEnd, onError }) → começa a falar; onWord recebe a posição no texto
  * @param cancel   interrompe a fala
  * @param onFinish ({ manual }) → fim da lista; devolve true se outra lista vem a seguir
- * @param onError  falha da voz (a narração fica pausada)
+ * @param onError  falha da voz mesmo depois de tentar de novo (a narração fica pausada)
  */
 export function createNarrator({ speak, cancel, onFinish, onError }) {
   const status = ref('idle') // 'idle' | 'playing' | 'paused'
@@ -43,6 +45,7 @@ export function createNarrator({ speak, cancel, onFinish, onError }) {
   let index = 0
   let position = 0 // palavra em que a leitura (re)começa
   let intro = ''
+  let retries = 0 // falhas seguidas
   let session = 0 // respostas de falas canceladas são ignoradas
 
   const interrupt = () => {
@@ -91,11 +94,17 @@ export function createNarrator({ speak, cancel, onFinish, onError }) {
         },
         onEnd: () => {
           if (id !== session) return
+          retries = 0
           if (chunk.first === null) intro = ''
           next()
         },
         onError: error => {
           if (id !== session) return
+          // Voz cortada (troca de voz, outro app…): retoma da palavra atual sem avisar
+          if (retries++ < MAX_RETRIES) {
+            setTimeout(() => { if (id === session) speakCurrent() }, RETRY_DELAY)
+            return
+          }
           pause()
           onError?.(error)
         }
@@ -124,6 +133,7 @@ export function createNarrator({ speak, cancel, onFinish, onError }) {
   const resume = () => {
     if (status.value !== 'paused') return
     status.value = 'playing'
+    retries = 0
     if (verses.length) speakCurrent()
   }
 
@@ -135,6 +145,7 @@ export function createNarrator({ speak, cancel, onFinish, onError }) {
     interrupt()
     verses = list.filter(v => v.text !== '')
     if (!verses.length) return stop()
+    retries = 0
     intro = options.intro || ''
     status.value = options.paused ? 'paused' : 'playing'
     const from = options.from ? verses.findIndex(v => v.verse === options.from.verse) : 0

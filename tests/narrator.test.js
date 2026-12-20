@@ -69,16 +69,39 @@ describe('narrador', () => {
     expect(spoken).toEqual(['um', 'João, capítulo 2.', 'novo'])
   })
 
-  it('parar ignora o que ainda chegar, e erro deixa em pausa', () => {
+  it('voz cortada retoma da palavra atual, sem erro', () => {
+    vi.useFakeTimers()
+    narrator.start(list('um dois três', 'quatro'))
+    last.onWord(3)
+    last.onError('interrupted')
+    vi.runAllTimers()
+    expect(spoken.at(-1)).toBe('dois três')
+    expect(narrator.status.value).toBe('playing')
+    expect(onError).not.toHaveBeenCalled()
+    // Parou durante a espera: não volta a falar
+    last.onError('interrupted')
+    narrator.stop()
+    vi.runAllTimers()
+    expect(spoken).toHaveLength(2)
+    vi.useRealTimers()
+  })
+
+  it('só avisa e pausa quando a voz falha várias vezes seguidas', () => {
+    vi.useFakeTimers()
     narrator.start(list('um', 'dois'))
-    last.onError('network')
+    for (let i = 0; i < 4; i++) {
+      expect(onError).not.toHaveBeenCalled()
+      last.onError('network')
+      vi.runAllTimers()
+    }
     expect(narrator.status.value).toBe('paused')
-    expect(onError).toHaveBeenCalledWith('network')
+    expect(onError).toHaveBeenCalledTimes(1)
     narrator.resume()
     narrator.stop()
     end()
     expect(narrator.status.value).toBe('idle')
-    expect(spoken).toEqual(['um', 'um'])
+    expect(spoken).toHaveLength(5)
+    vi.useRealTimers()
   })
 
   it('acompanha a palavra e continua dela depois da pausa', () => {

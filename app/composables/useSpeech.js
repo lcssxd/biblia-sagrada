@@ -65,7 +65,10 @@ const stopEstimate = () => clearInterval(estimateTimer)
 const speakWith = (store, text, { onWord, onEnd, onError } = {}) => {
   stopEstimate()
   const voice = voices.value.find(v => v.voiceURI === store.speechVoice) || voices.value[0]
-  utterance = new SpeechSynthesisUtterance(text)
+  const own = new SpeechSynthesisUtterance(text)
+  utterance = own
+  // Avisos atrasados de uma fala cancelada não mexem na estimativa da atual
+  const stopOwnEstimate = () => { if (utterance === own) stopEstimate() }
   utterance.lang = voice?.lang || 'pt-BR'
   if (voice) utterance.voice = voice
   utterance.rate = store.speechRate
@@ -92,13 +95,13 @@ const speakWith = (store, text, { onWord, onEnd, onError } = {}) => {
     onWord(event.charIndex)
   }
   utterance.onend = () => {
-    stopEstimate()
+    stopOwnEstimate()
     if (started && text.length > 30) rhythm.set(voiceKey, ((performance.now() - startedAt) / text.length) * rate)
     if (!started && performance.now() - requestedAt < 100) onError?.('silent')
     else onEnd?.()
   }
   utterance.onerror = event => {
-    stopEstimate()
+    stopOwnEstimate()
     onError?.(event.error)
   }
   window.speechSynthesis.speak(utterance)
@@ -107,13 +110,18 @@ const speakWith = (store, text, { onWord, onEnd, onError } = {}) => {
 /** Fala um exemplo com a voz e a velocidade escolhidas */
 export function useSpeechSample() {
   const store = useBibleStore()
-  const cancel = () => isSupported() && window.speechSynthesis.cancel()
-  onBeforeUnmount(cancel)
+  let sample = null
+  // Só interrompe o próprio exemplo: o painel também abre durante a narração
+  onBeforeUnmount(() => {
+    if (sample && sample === utterance) window.speechSynthesis.cancel()
+  })
   return onError => {
-    cancel()
+    window.speechSynthesis.cancel()
     speakWith(store, 'O Senhor é o meu pastor; nada me faltará.', {
+      onEnd: () => { sample = null },
       onError: error => { if (error !== 'interrupted' && error !== 'canceled') onError?.(error) }
     })
+    sample = utterance
   }
 }
 
