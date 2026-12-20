@@ -5,7 +5,12 @@ import { chapterAfter, loadChapter, loadIndex } from './useBibleData'
 /**
  * Narração do app inteiro: uma só, que continua ao trocar de página e, quando o
  * aparelho permite, com o app em segundo plano.
+ *
+ * O Chrome do Android não permite: corta a voz quando a página fica escondida e
+ * ignora novos pedidos de fala, sem avisar. Lá a narração pausa ao sair do app e
+ * retoma ao voltar, sem controles na notificação (o "play" não teria efeito).
  */
+const speaksInBackground = () => !/Android/i.test(navigator.userAgent)
 let narration = null
 
 const samePlace = (a, b) => Boolean(a && b) && a.book_number === b.book_number && a.chapter === b.chapter
@@ -100,7 +105,13 @@ function createNarration() {
   watch(playing, value => { store.narrating = value })
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) return
+    if (document.hidden) {
+      if (!speaksInBackground() && playing.value) {
+        cutInBackground = true
+        narrator.pause()
+      }
+      return
+    }
     if (cutInBackground) {
       cutInBackground = false
       return narrator.resume()
@@ -112,15 +123,17 @@ function createNarration() {
     }, 800)
   })
 
-  const background = useBackgroundMedia({
-    play: narrator.resume,
-    pause: narrator.pause,
-    stop: narrator.stop,
-    nexttrack: narrator.next,
-    previoustrack: narrator.previous
-  })
-  watch(narrator.status, background.setStatus)
-  watch(label, background.setTitle)
+  if (speaksInBackground()) {
+    const background = useBackgroundMedia({
+      play: narrator.resume,
+      pause: narrator.pause,
+      stop: narrator.stop,
+      nexttrack: narrator.next,
+      previoustrack: narrator.previous
+    })
+    watch(narrator.status, background.setStatus)
+    watch(label, background.setTitle)
+  }
 
   return {
     supported: speechSupported(),
