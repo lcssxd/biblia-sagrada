@@ -141,15 +141,6 @@ final class Reminder {
         }
     }
 
-    /** Botão "Testar notificação": as duas, com os dados de hoje */
-    static boolean test(Context context) {
-        JSONObject state = state(context);
-        Calendar now = now();
-        boolean verse = !state.optBoolean("verse") || showVerse(context, state, dayOf(now));
-        boolean streak = !state.optBoolean("enabled") || showStreak(context, state, now);
-        return verse && streak;
-    }
-
     /* ---------- Notificações ---------- */
 
     private static NotificationManager manager(Context context) {
@@ -193,7 +184,7 @@ final class Reminder {
         String text;
         String share;
         if (verse != null) {
-            text = "“" + verse.optString("text") + "”\n" + verse.optString("ref");
+            text = verse.optString("text") + "\n" + verse.optString("ref"); // já vem com as aspas
             share = verse.optString("share", text);
         } else { // app sem abrir há semanas: sem o texto, só a referência
             text = reference.isEmpty() ? "Toque para ler o versículo de hoje" : reference + " · Toque para ler";

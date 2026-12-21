@@ -136,6 +136,29 @@ export function verseToPlain(text) {
   return normalizeSpaces(t)
 }
 
+/**
+ * Versículo entre aspas para a notificação: "“No princípio…”". Um versículo
+ * pode ter só o fim ou só o começo de uma fala ("…a designei.”"); essas aspas
+ * soltas saem. Uma fala completa no meio vira ‘…’, para não repetir as de fora.
+ */
+export function quoteVerse(text) {
+  const chars = [...(text || '').trim()]
+  const open = []
+  const drop = new Set()
+  chars.forEach((char, index) => {
+    if (char === '“') open.push(index)
+    else if (char === '”') {
+      if (open.length) open.pop()
+      else drop.add(index)
+    }
+  })
+  open.forEach(index => drop.add(index))
+  let result = chars.filter((_, index) => !drop.has(index)).join('').trim()
+  result = result.charAt(0).toUpperCase() + result.slice(1)
+  if (/^“[^“”]*”[.!?]?$/.test(result)) return result
+  return `“${result.replace(/“/g, '‘').replace(/”/g, '’')}”`
+}
+
 /** Remove acentos e caixa para comparação */
 export function normalizeForSearch(text) {
   return (text || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()

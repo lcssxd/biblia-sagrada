@@ -201,32 +201,32 @@
                 Horário
                 <span class="block text-sm text-muted">Horário de Brasília. O aviso chega a partir dele; o momento exato quem decide é o celular</span>
               </span>
-              <input
-                type="time"
-                class="settings-field w-auto shrink-0 pr-3"
-                :value="store.reminderTime"
-                @change="store.setReminderTime($event.target.value)"
-              >
+              <span class="relative shrink-0">
+                <input
+                  type="time"
+                  class="settings-field time-field w-auto"
+                  :value="store.reminderTime"
+                  @change="store.setReminderTime($event.target.value)"
+                >
+                <AppIcon name="clock" class="pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 opacity-70" />
+              </span>
             </label>
-            <template v-if="store.reminderEnabled || (isNative && store.verseNotifications)">
-              <div class="flex items-center justify-between gap-4 p-2 select-none">
-                <span id="label-reminder-silent">
-                  Notificação silenciosa
-                  <span class="block text-sm text-muted">Sem som nem vibração</span>
-                </span>
-                <button
-                  class="switch"
-                  role="switch"
-                  aria-labelledby="label-reminder-silent"
-                  :aria-checked="store.reminderSilent"
-                  @click.prevent="store.setReminderSilent(!store.reminderSilent)"
-                ><span class="switch-thumb" /></button>
-              </div>
-              <button class="flex items-center justify-between p-2 text-left outline-hidden select-none" @click.prevent="testReminder">
-                <span>Testar notificação</span>
-                <AppIcon name="bell" class="size-5" />
-              </button>
-            </template>
+            <div
+              v-if="store.reminderEnabled || (isNative && store.verseNotifications)"
+              class="flex items-center justify-between gap-4 p-2 select-none"
+            >
+              <span id="label-reminder-silent">
+                Notificação silenciosa
+                <span class="block text-sm text-muted">Sem som nem vibração</span>
+              </span>
+              <button
+                class="switch"
+                role="switch"
+                aria-labelledby="label-reminder-silent"
+                :aria-checked="store.reminderSilent"
+                @click.prevent="store.setReminderSilent(!store.reminderSilent)"
+              ><span class="switch-thumb" /></button>
+            </div>
           </template>
           <p v-else class="p-2 text-sm text-muted select-none">
             Este navegador não permite lembretes com o app fechado. Eles funcionam no Chrome do Android,
@@ -365,9 +365,6 @@ const toggleVerseNotifications = async () => {
   }
 }
 
-const testReminder = async () => {
-  if (!(await reminder.test())) toast.error('Não foi possível mostrar a notificação')
-}
 const offline = useOfflineVersions()
 onMounted(offline.refresh)
 

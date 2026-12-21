@@ -69,9 +69,9 @@ export function useReminder() {
       if (!verses.length) continue
       const range = ref.verse_end ? `${ref.verse}-${ref.verse_end}` : ref.verse
       const label = `${referenceName(ref.book_number, ref.chapter, range)} ${store.version}`
-      const text = verses.map(v => verseToPlain(v.text)).join(' ')
+      const text = quoteVerse(verses.map(v => verseToPlain(v.text)).join(' '))
       const url = window.location.origin + bibleUrl(findBook(ref.book_number), ref.chapter, range)
-      result[key] = { ref: label, text, share: `“${text}”\n${label}\n${url}` }
+      result[key] = { ref: label, text, share: `${text}\n${label}\n${url}` }
     }
     return result
   }
@@ -143,35 +143,12 @@ export function useReminder() {
     await syncState()
   }
 
-  /** Mostra agora uma notificação igual à do lembrete */
-  const test = async () => {
-    if (native) {
-      if (!(await requestNativePermission())) return false
-      await syncState()
-      return native.testReminder()
-    }
-    if (!canNotify()) return false
-    const permission = await Notification.requestPermission()
-    const registration = await getRegistration()
-    if (permission !== 'granted' || !registration) return false
-    const reference = upcoming()[dayKey()]
-    await registration.showNotification('Versículo do dia', {
-      body: `${reference} · Toque para ler`,
-      icon: '/favicon.ico',
-      tag: SYNC_TAG,
-      silent: store.reminderSilent,
-      data: { url: '/' }
-    })
-    return true
-  }
-
   return {
     supported: isNative || canSync(),
     notifySupported: isNative || canNotify(),
     syncState,
     enable,
     disable,
-    setVerseNotifications,
-    test
+    setVerseNotifications
   }
 }

@@ -329,6 +329,24 @@
     @apply w-full appearance-none truncate rounded-xl border border-gray-300 bg-gray-200 py-2.5 pr-10 pl-3 text-base text-gray-800 shadow-xs outline-hidden select-none dark:border-gray-600 dark:bg-gray-700 dark:text-gray-50 old:border-brown-300 old:bg-brown-200 old:text-brown-800;
   }
 
+  /* Campo de horário: o relógio do navegador fica invisível sobre o ícone do app
+     (AppIcon "clock"), que segue a cor do tema; o toque continua abrindo a escolha */
+  .time-field {
+    position: relative;
+  }
+
+  .time-field::-webkit-calendar-picker-indicator {
+    position: absolute;
+    top: 50%;
+    right: 0.75rem;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+    padding: 0;
+    opacity: 0;
+    transform: translateY(-50%);
+  }
+
   .input-field {
     @apply w-full border-b border-gray-200 bg-transparent py-1.5 pr-2 pl-10 outline-hidden dark:border-gray-600 old:border-brown-200;
   }

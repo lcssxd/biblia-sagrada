@@ -62,8 +62,8 @@ final class Bridge {
     }
 
     @JavascriptInterface
-    public void setTheme(String color, boolean darkIcons) {
-        MainActivity.onMain(() -> activity.applyTheme(color, darkIcons));
+    public void setTheme(String color, boolean darkIcons, String theme) {
+        MainActivity.onMain(() -> activity.applyTheme(color, darkIcons, theme));
     }
 
     @JavascriptInterface
@@ -105,10 +105,5 @@ final class Bridge {
     @JavascriptInterface
     public void setReminder(String state) {
         Reminder.save(activity, state);
-    }
-
-    @JavascriptInterface
-    public boolean testReminder() {
-        return Reminder.test(activity);
     }
 }

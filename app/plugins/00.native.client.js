@@ -20,11 +20,12 @@ export default defineNuxtPlugin(() => {
     native.share(title, [text, url].filter(Boolean).join('\n'))
   })
 
-  // Barras do sistema na cor do cabeçalho e do menu
+  // Barras do sistema e janelas de escolha (lista, relógio) no tema do app
   const root = document.documentElement
   const syncBars = () => {
-    const { color, darkIcons } = BAR_COLORS[['dark', 'old'].find(theme => root.classList.contains(theme)) || 'light']
-    native.setTheme(color, darkIcons)
+    const theme = ['dark', 'old'].find(name => root.classList.contains(name)) || 'light'
+    const { color, darkIcons } = BAR_COLORS[theme]
+    native.setTheme(color, darkIcons, theme)
   }
   new MutationObserver(syncBars).observe(root, { attributes: true, attributeFilter: ['class'] })
   syncBars()

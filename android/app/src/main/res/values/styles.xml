@@ -7,6 +7,71 @@
         <item name="android:windowBackground">@color/brand</item>
         <item name="android:statusBarColor">@color/brand</item>
         <item name="android:navigationBarColor">@color/brand</item>
+        <item name="android:alertDialogTheme">@style/DialogDark</item>
+        <item name="android:timePickerDialogTheme">@style/DialogDark</item>
+        <item name="android:datePickerDialogTheme">@style/DialogDark</item>
+    </style>
+
+    <!-- Janelas de escolha da página (lista do select, relógio do horário), uma por tema.
+         MainActivity.applyTheme troca qual vale conforme o tema escolhido no app. -->
+    <style name="DialogsLight">
+        <item name="android:alertDialogTheme">@style/DialogLight</item>
+        <item name="android:timePickerDialogTheme">@style/DialogLight</item>
+        <item name="android:datePickerDialogTheme">@style/DialogLight</item>
+    </style>
+    <style name="DialogsDark">
+        <item name="android:alertDialogTheme">@style/DialogDark</item>
+        <item name="android:timePickerDialogTheme">@style/DialogDark</item>
+        <item name="android:datePickerDialogTheme">@style/DialogDark</item>
+    </style>
+    <style name="DialogsOld">
+        <item name="android:alertDialogTheme">@style/DialogOld</item>
+        <item name="android:timePickerDialogTheme">@style/DialogOld</item>
+        <item name="android:datePickerDialogTheme">@style/DialogOld</item>
+    </style>
+
+    <!-- Claro: fundo gray-50, destaque gray-700 -->
+    <style name="DialogLight" parent="android:Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorBackground">#F9FAFB</item>
+        <item name="android:colorAccent">#374151</item>
+        <item name="android:textColorPrimary">#1F2937</item>
+        <item name="android:timePickerStyle">@style/TimePickerLight</item>
+        <item name="android:datePickerStyle">@style/DatePickerLight</item>
+    </style>
+    <style name="TimePickerLight" parent="android:Widget.Material.Light.TimePicker">
+        <item name="android:headerBackground">#374151</item>
+    </style>
+    <style name="DatePickerLight" parent="android:Widget.Material.Light.DatePicker">
+        <item name="android:headerBackground">#374151</item>
+    </style>
+
+    <!-- Escuro: fundo gray-800, cabeçalho gray-700, destaque gray-400 -->
+    <style name="DialogDark" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:colorBackground">#1F2937</item>
+        <item name="android:colorAccent">#9CA3AF</item>
+        <item name="android:textColorPrimary">#F9FAFB</item>
+        <item name="android:timePickerStyle">@style/TimePickerDark</item>
+        <item name="android:datePickerStyle">@style/DatePickerDark</item>
+    </style>
+    <style name="TimePickerDark" parent="android:Widget.Material.TimePicker">
+        <item name="android:headerBackground">#374151</item>
+    </style>
+    <style name="DatePickerDark" parent="android:Widget.Material.DatePicker">
+        <item name="android:headerBackground">#374151</item>
+    </style>
+
+    <!-- Clássico: fundo brown-50, destaque brown-700 -->
+    <style name="DialogOld" parent="android:Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorBackground">#F3E9E0</item>
         <item name="android:colorAccent">#916442</item>
+        <item name="android:textColorPrimary">#61320F</item>
+        <item name="android:timePickerStyle">@style/TimePickerOld</item>
+        <item name="android:datePickerStyle">@style/DatePickerOld</item>
+    </style>
+    <style name="TimePickerOld" parent="android:Widget.Material.Light.TimePicker">
+        <item name="android:headerBackground">#916442</item>
+    </style>
+    <style name="DatePickerOld" parent="android:Widget.Material.Light.DatePicker">
+        <item name="android:headerBackground">#916442</item>
     </style>
 </resources>

@@ -89,7 +89,7 @@ public class MainActivity extends Activity {
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
         fitSystemBars();
-        applyTheme("#374151", false);
+        applyTheme("#374151", false, "dark");
 
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -127,9 +127,14 @@ public class MainActivity extends Activity {
         });
     }
 
-    /** Barras do sistema na cor do cabeçalho e do menu do tema escolhido */
+    /** Barras do sistema e janelas de escolha (lista, relógio) no tema escolhido */
     @SuppressWarnings("deprecation")
-    void applyTheme(String color, boolean darkIcons) {
+    void applyTheme(String color, boolean darkIcons, String theme) {
+        // Vale para as próximas janelas que a página abrir
+        int dialogs = "light".equals(theme) ? R.style.DialogsLight
+                : "old".equals(theme) ? R.style.DialogsOld : R.style.DialogsDark;
+        getTheme().applyStyle(dialogs, true);
+
         int value;
         try {
             value = Color.parseColor(color);
