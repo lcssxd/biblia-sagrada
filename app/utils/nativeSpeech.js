@@ -10,6 +10,7 @@ export function createNativeSpeech(bridge, on) {
       this.lang = 'pt-BR'
       this.voice = null
       this.rate = 1
+      this.starts = [0] // onde começa cada trecho da fila
     }
   }
 
@@ -42,6 +43,7 @@ export function createNativeSpeech(bridge, on) {
     if (current?.id !== id) return
     const { utterance } = current
     if (type === 'start') return utterance.onstart?.()
+    if (type === 'part') return utterance.onpart?.(index)
     if (type === 'word') return utterance.onboundary?.({ name: 'word', charIndex: index })
     current = null
     if (type === 'end') utterance.onend?.()
@@ -57,7 +59,9 @@ export function createNativeSpeech(bridge, on) {
     speak(utterance) {
       const id = String(++lastId)
       current = { id, utterance }
-      bridge.speak(id, utterance.text, utterance.voice?.voiceURI || '', utterance.rate)
+      const { text, starts, voice, rate } = utterance
+      const parts = starts.map((at, i) => ({ at, text: text.slice(at, starts[i + 1]) }))
+      bridge.speak(id, JSON.stringify(parts), voice?.voiceURI || '', rate)
     },
     cancel() {
       const previous = current

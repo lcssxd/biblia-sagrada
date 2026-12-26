@@ -50,6 +50,7 @@ const { db } = useBooks()
 const appVersion = useRuntimeConfig().public.appVersion
 
 const changelog = [
+  'Narração no app Android: a marcação se acerta com a voz a cada versículo',
   'Busca nos favoritos e nas marcações: por texto, livro ou anotação',
   'Ao abrir um versículo salvo e voltar, a busca continua como estava',
   'Telas revistas: campos, botões e listas iguais em todo o app',

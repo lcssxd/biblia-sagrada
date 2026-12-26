@@ -37,10 +37,12 @@ export const wordAt = (text, charIndex) => (text.slice(0, charIndex + 1).match(/
  * Pausar cancela a fala e continuar recomeça na palavra atual, porque o
  * "pause" nativo não funciona no Chrome do Android.
  *
- * @param speak    (texto, { onWord, onEnd, onError }) → começa a falar; onWord recebe a posição no texto
+ * @param speak    (texto, { onWord, onEnd, onError }, inícios) → começa a falar; onWord recebe a
+ *                 posição no texto. "inícios": onde cada versículo começa, no modo 'queue'
  * @param cancel   interrompe a fala
  * @param canJoin  () → a voz informa cada palavra dita? Então vários versículos vão
- *                 na mesma fala, sem o silêncio que as vozes põem no fim de cada uma
+ *                 na mesma fala, sem o silêncio que as vozes põem no fim de cada uma.
+ *                 'queue': a voz tem fila própria e avisa quando cada versículo começa
  * @param onFinish ({ manual }) → fim da lista; devolve true se outra lista vem a seguir
  * @param onError  falha da voz mesmo depois de tentar de novo (a narração fica pausada)
  */
@@ -91,7 +93,7 @@ export function createNarrator({ speak, cancel, canJoin, onFinish, onError }) {
   }
 
   /** Uma fala só, do versículo atual em diante */
-  const joinedSpeech = () => {
+  const joinedSpeech = queue => {
     const parts = []
     let text = ''
     const add = (value, verseIndex, first) => {
@@ -103,11 +105,14 @@ export function createNarrator({ speak, cancel, canJoin, onFinish, onError }) {
     for (let i = index; i < verses.length; i++) {
       const first = i === index ? position : 0
       const value = textFrom(i, first)
-      if (i > index && text.length + value.length > MAX_JOINED) break
-      if (i > index) text = softenEnd(text)
+      if (!queue) {
+        if (i > index && text.length + value.length > MAX_JOINED) break
+        if (i > index) text = softenEnd(text)
+      }
       add(value, i, first)
     }
-    return [{ text, parts, joined: true }]
+    // Na fila, a fala só termina depois do último versículo: não há o que retomar
+    return [{ text, parts, joined: !queue, starts: queue ? parts.map(part => part.at) : undefined }]
   }
 
   const speakCurrent = (cutPrevious = true) => {
@@ -115,7 +120,8 @@ export function createNarrator({ speak, cancel, canJoin, onFinish, onError }) {
     if (cutPrevious) interrupt()
     else session++
     const id = session
-    const speeches = canJoin?.() ? joinedSpeech() : shortSpeeches()
+    const mode = canJoin?.()
+    const speeches = mode ? joinedSpeech(mode === 'queue') : shortSpeeches()
     const reach = (part, value) => {
       if (part.index !== index) {
         index = part.index
@@ -129,7 +135,7 @@ export function createNarrator({ speak, cancel, canJoin, onFinish, onError }) {
       if (id !== session) return
       speech = speeches.shift()
       if (!speech) return goTo(index + 1, false)
-      const { text, parts, joined } = speech
+      const { text, parts, joined, starts } = speech
       let heard = 0
       if (parts[0].first !== null) reach(parts[0], parts[0].first)
       speak(text, {
@@ -160,7 +166,7 @@ export function createNarrator({ speak, cancel, canJoin, onFinish, onError }) {
           pause()
           onError?.(error)
         }
-      })
+      }, starts)
     }
     next()
   }

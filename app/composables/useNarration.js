@@ -29,9 +29,9 @@ function createNarration() {
   let cutInBackground = false
 
   const narrator = createNarrator({
-    speak: (text, handlers) => speakWith(store, text, handlers),
+    speak: (text, handlers, starts) => speakWith(store, text, handlers, starts),
     cancel: cancelSpeech,
-    canJoin: () => reportsWords(store),
+    canJoin: () => (isNative ? 'queue' : reportsWords(store)),
     onFinish: ({ manual }) => {
       if (!manual && !store.speechContinuous) return false
       continueNext()

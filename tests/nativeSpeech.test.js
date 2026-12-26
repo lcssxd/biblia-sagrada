@@ -46,7 +46,7 @@ describe('voz do app Android', () => {
     u.voice = { voiceURI: 'x' }
     u.rate = 1.2
     speech.speechSynthesis.speak(u)
-    expect(bridge.speak).toHaveBeenCalledWith('1', 'No princípio', 'x', 1.2)
+    expect(bridge.speak).toHaveBeenCalledWith('1', JSON.stringify([{ at: 0, text: 'No princípio' }]), 'x', 1.2)
     emit({ type: 'start', id: '1' })
     emit({ type: 'word', id: '1', index: 3 })
     expect(u.onboundary).toHaveBeenCalledWith({ name: 'word', charIndex: 3 })
@@ -54,6 +54,15 @@ describe('voz do app Android', () => {
     emit({ type: 'end', id: '1' })
     expect(u.onend).toHaveBeenCalledOnce()
     expect(speech.speechSynthesis.speaking).toBe(false)
+  })
+
+  it('manda cada versículo para a fila e avisa quando começa', () => {
+    const u = Object.assign(utter('um dois. três.'), { starts: [0, 9], onpart: vi.fn() })
+    speech.speechSynthesis.speak(u)
+    expect(JSON.parse(bridge.speak.mock.calls[0][1])).toEqual([{ at: 0, text: 'um dois. ' }, { at: 9, text: 'três.' }])
+    emit({ type: 'part', id: '1', index: 9 })
+    expect(u.onpart).toHaveBeenCalledWith(9)
+    expect(u.onend).not.toHaveBeenCalled()
   })
 
   it('ignora avisos da fala cancelada', async () => {

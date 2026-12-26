@@ -131,11 +131,11 @@ describe('narrador', () => {
   })
 
   describe('com versículos emendados', () => {
-    let joinable
+    let joinable, starts
     beforeEach(() => {
       joinable = true
       narrator = createNarrator({
-        speak: (text, handlers) => { spoken.push(text); last = handlers },
+        speak: (text, handlers, at) => { spoken.push(text); last = handlers; starts = at },
         cancel: () => {},
         canJoin: () => joinable,
         onFinish,
@@ -197,6 +197,19 @@ describe('narrador', () => {
       end()
       expect(spoken.at(-1).startsWith('dois; palavra')).toBe(true)
       expect(narrator.current.value.verse).toBe(1)
+    })
+
+    it('com fila na voz, manda o capítulo todo com o começo de cada versículo', () => {
+      joinable = 'queue'
+      const long = 'palavra '.repeat(100).trim()
+      narrator.start(list('um dois.', long, long, 'fim.'), { intro: 'João, capítulo 2.' })
+      expect(starts.map(at => spoken[0].slice(at).split(' ')[0])).toEqual(['João,', 'um', 'palavra', 'palavra', 'fim.'])
+      expect(spoken[0]).toContain('um dois. palavra')
+      last.onWord(starts[2])
+      expect([narrator.current.value.verse, narrator.word.value]).toEqual([2, 0])
+      end() // o fim só vem depois do último: não repete nada
+      expect(spoken).toHaveLength(1)
+      expect(onFinish).toHaveBeenCalledOnce()
     })
 
     it('voz que não informa palavras lê um versículo por vez', () => {

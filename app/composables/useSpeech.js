@@ -74,7 +74,20 @@ const setBoundary = (voiceKey, value) => {
     localStorage.setItem(BOUNDARY_KEY, JSON.stringify([...voicesWithBoundary]))
   } catch { /* sem espaço: descobre de novo na próxima vez */ }
 }
+const misreporting = new Set() // vozes que informam as palavras fora de hora
 const rhythm = new Map() // voz → ms por letra na velocidade 1
+const DEFAULT_RHYTHM = 68
+// Silêncios da voz, em tempo de letras (medidos com vozes em português)
+const PUNCTUATION_PAUSE = 6
+const FINAL_PAUSE = 10
+
+/** Tempo (em letras) em que cada posição do texto é dita; o último valor é a fala inteira */
+const timeline = text => {
+  const times = [0]
+  for (const char of text.trim()) times.push(times.at(-1) + 1 + (/[,.;:?!]/.test(char) ? PUNCTUATION_PAUSE : 0))
+  times.push(times.at(-1) + FINAL_PAUSE)
+  return times
+}
 let estimateTimer = null
 const stopEstimate = () => clearInterval(estimateTimer)
 
@@ -88,7 +101,11 @@ const chosenVoice = store => voices.value.find(v => v.voiceURI === store.speechV
 /** A voz escolhida informa cada palavra que diz? */
 export const reportsWords = store => voicesWithBoundary.has(chosenVoice(store)?.voiceURI || '')
 
-export const speakWith = (store, text, { onWord, onEnd, onError } = {}) => {
+/**
+ * Fala um texto. Com "starts" (só no app Android), cada trecho entra na fila da voz,
+ * que avisa quando ele começa a tocar: a posição se acerta a cada trecho.
+ */
+export const speakWith = (store, text, { onWord, onEnd, onError } = {}, starts) => {
   stopEstimate()
   const voice = chosenVoice(store)
   const own = new SpeechSynthesisUtterance(text)
@@ -98,34 +115,81 @@ export const speakWith = (store, text, { onWord, onEnd, onError } = {}) => {
   utterance.lang = voice?.lang || 'pt-BR'
   if (voice) utterance.voice = voice
   utterance.rate = store.speechRate
+  if (starts) utterance.starts = starts
   // Voz com defeito: "termina" na hora sem ter começado. Sem esta checagem, a
   // narração contínua passaria muda por todos os capítulos
   let started = false
-  let reported = false // avisou alguma palavra nesta fala
-  let startedAt = 0
   const requestedAt = performance.now()
   const voiceKey = voice?.voiceURI || ''
   const rate = store.speechRate
-  utterance.onstart = () => {
-    started = true
-    startedAt = performance.now()
-    if (!onWord || voicesWithBoundary.has(voiceKey)) return
-    const msPerChar = (rhythm.get(voiceKey) || 68) / rate
+
+  // Trecho que está tocando (sem "starts", o texto todo)
+  let partAt = 0
+  let partEnd = text.length
+  let partStartedAt = 0
+  let partTimes = []
+  let lastWord = null // última palavra avisada: { at, time }, a partir do começo do trecho
+
+  const elapsed = () => performance.now() - partStartedAt
+  const msPerChar = () => (rhythm.get(voiceKey) || DEFAULT_RHYTHM) / rate
+
+  const estimate = () => {
+    stopOwnEstimate()
+    const ms = msPerChar()
     estimateTimer = setInterval(() => {
-      onWord(Math.min(Math.floor((performance.now() - startedAt) / msPerChar), text.length - 1))
+      const next = partTimes.findIndex(time => time * ms > elapsed())
+      onWord(Math.min(partAt + (next < 0 ? partTimes.length : next - 1), partEnd - 1))
     }, 120)
   }
+
+  const beginPart = at => {
+    stopOwnEstimate()
+    partAt = at
+    partEnd = starts?.find(start => start > at) ?? text.length
+    partStartedAt = performance.now()
+    partTimes = timeline(text.slice(partAt, partEnd))
+    lastWord = null
+    if (!onWord) return
+    if (at) onWord(at)
+    if (!voicesWithBoundary.has(voiceKey) || misreporting.has(voiceKey)) estimate()
+  }
+
+  const endPart = () => {
+    stopOwnEstimate()
+    const length = partEnd - partAt
+    if (!started || !onWord || length <= 30) return
+    const duration = elapsed()
+    rhythm.set(voiceKey, (duration / partTimes.at(-1)) * rate)
+    if (!lastWord) setBoundary(voiceKey, false)
+    // A última palavra deve sair perto do fim do trecho; muito antes ou depois, o aviso não serve
+    else if (starts && length > 60 && Math.abs(lastWord.at / length - lastWord.time / duration) > 0.25) misreporting.add(voiceKey)
+  }
+
+  utterance.onstart = () => {
+    started = true
+    beginPart(0)
+  }
+  utterance.onpart = at => {
+    endPart()
+    beginPart(at)
+  }
   utterance.onboundary = event => {
-    if (!onWord || event.name === 'sentence') return
-    reported = true
+    if (!onWord || event.name === 'sentence' || event.charIndex < partAt) return
+    // Palavra de um trecho que ainda não começou a tocar
+    if (event.charIndex >= partEnd) return misreporting.add(voiceKey)
+    lastWord = { at: event.charIndex - partAt, time: elapsed() }
+    if (misreporting.has(voiceKey)) return
+    // Já "disse" muito mais do que daria tempo: está avisando antes de falar
+    if (starts && lastWord.at > 30 && lastWord.time < partTimes[lastWord.at] * msPerChar() / 3) {
+      misreporting.add(voiceKey)
+      return estimate()
+    }
     setBoundary(voiceKey, true)
     stopEstimate()
     onWord(event.charIndex)
   }
   utterance.onend = () => {
-    stopOwnEstimate()
-    if (started && !reported && text.length > 30) setBoundary(voiceKey, false)
-    if (started && text.length > 30) rhythm.set(voiceKey, ((performance.now() - startedAt) / text.length) * rate)
+    endPart()
     if (!started && performance.now() - requestedAt < 100) onError?.('silent')
     else onEnd?.()
   }

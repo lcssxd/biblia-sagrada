@@ -39,8 +39,8 @@ final class Bridge {
     }
 
     @JavascriptInterface
-    public void speak(String id, String text, String voice, float rate) {
-        MainActivity.onMain(() -> Speech.get(activity).speak(id, text, voice, rate));
+    public void speak(String id, String parts, String voice, float rate) {
+        MainActivity.onMain(() -> Speech.get(activity).speak(id, parts, voice, rate));
     }
 
     @JavascriptInterface
