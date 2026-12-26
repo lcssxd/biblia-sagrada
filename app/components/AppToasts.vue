@@ -1,5 +1,4 @@
 <template>
-  <!-- O aviso neutro (info, ex.: "Você já está na versão mais recente") segue as cores do tema -->
   <div class="pointer-events-none fixed top-3 right-3 z-[100] flex flex-col items-end gap-2">
     <TransitionGroup name="toast">
       <button
@@ -21,5 +20,6 @@
 </template>
 
 <script setup>
+/** O aviso neutro (info, ex.: "Você já está na versão mais recente") segue as cores do tema */
 const { toasts, remove } = useToast()
 </script>

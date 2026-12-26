@@ -1,8 +1,5 @@
 <template>
-  <div class="flex h-full flex-col overflow-hidden">
-    <Header>
-      <h1>Configurações</h1>
-    </Header>
+  <AppPage title="Configurações">
     <div class="min-h-0 flex-1 overflow-y-auto pb-24">
       <!-- Leitura -->
       <section class="flex flex-col">
@@ -30,72 +27,16 @@
           </div>
           <div class="flex flex-col gap-2 p-2 select-none">
             <span>Estilo da fonte</span>
-            <div class="relative">
-              <select
-                :value="store.fontFamily"
-                class="settings-field"
-                :style="{ fontFamily: currentFont.family }"
-                aria-label="Estilo da fonte"
-                @change="store.setFontFamily($event.target.value)"
-              >
-                <option v-for="item in db.fontsFamily" :key="item.id" :value="item.id" :style="{ fontFamily: item.family }">
-                  {{ item.name }}
-                </option>
-              </select>
-              <AppIcon name="chevron-up-down" class="pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 opacity-70" />
-            </div>
+            <SelectField :value="store.fontFamily" :options="fontOptions" label="Estilo da fonte" :style="{ fontFamily: currentFont.family }" @change="store.setFontFamily" />
           </div>
           <div class="flex flex-col gap-2 p-2 select-none">
             <span>Espaçamento entre linhas</span>
-            <div class="relative">
-              <select
-                :value="store.lineHeight"
-                class="settings-field"
-                aria-label="Espaçamento entre linhas"
-                @change="store.setLineHeight($event.target.value)"
-              >
-                <option v-for="item in db.lineHeights" :key="item.id" :value="item.id">{{ item.name }}</option>
-              </select>
-              <AppIcon name="chevron-up-down" class="pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 opacity-70" />
-            </div>
+            <SelectField :value="store.lineHeight" :options="lineHeightOptions" label="Espaçamento entre linhas" @change="store.setLineHeight" />
           </div>
-          <div class="flex items-center justify-between gap-4 p-2 select-none">
-            <span id="label-paragraph">
-              Texto corrido
-              <span class="block text-sm text-muted">Versículos em parágrafo, em vez de um por linha</span>
-            </span>
-            <button
-              class="switch"
-              role="switch"
-              aria-labelledby="label-paragraph"
-              :aria-checked="store.paragraphMode"
-              @click.prevent="store.setParagraphMode(!store.paragraphMode)"
-            ><span class="switch-thumb" /></button>
-          </div>
-          <div class="flex items-center justify-between gap-4 p-2 select-none">
-            <span id="label-justify">Texto justificado</span>
-            <button
-              class="switch"
-              role="switch"
-              aria-labelledby="label-justify"
-              :aria-checked="store.justify"
-              @click.prevent="store.setJustify(!store.justify)"
-            ><span class="switch-thumb" /></button>
-          </div>
+          <SwitchRow label="Texto corrido" hint="Versículos em parágrafo, em vez de um por linha" :checked="store.paragraphMode" @toggle="store.setParagraphMode(!store.paragraphMode)" />
+          <SwitchRow label="Texto justificado" :checked="store.justify" @toggle="store.setJustify(!store.justify)" />
           <!-- Só no app Android: no navegador a tela já fica ligada enquanto narra -->
-          <div v-if="isNative" class="flex items-center justify-between gap-4 p-2 select-none">
-            <span id="label-keep-awake">
-              Manter a tela ligada
-              <span class="block text-sm text-muted">A tela não apaga enquanto o app estiver aberto</span>
-            </span>
-            <button
-              class="switch"
-              role="switch"
-              aria-labelledby="label-keep-awake"
-              :aria-checked="store.keepAwake"
-              @click.prevent="store.setKeepAwake(!store.keepAwake)"
-            ><span class="switch-thumb" /></button>
-          </div>
+          <SwitchRow v-if="isNative" label="Manter a tela ligada" hint="A tela não apaga enquanto o app estiver aberto" :checked="store.keepAwake" @toggle="store.setKeepAwake(!store.keepAwake)" />
           <div class="p-3">
             <p class="text-sm text-muted select-none">Pré-visualização</p>
             <p :class="{ 'text-justify': store.justify }" :style="{ lineHeight: store.lineHeightValue }">
@@ -141,19 +82,7 @@
       <section class="flex flex-col">
         <h2 class="title">Versão</h2>
         <div class="flex flex-col gap-1 p-2">
-          <div class="relative">
-            <select
-              :value="store.version"
-              class="settings-field"
-              aria-label="Versão da Bíblia"
-              @change="changeVersion($event.target.value)"
-            >
-              <option v-for="item in db.versions" :key="item.abbrev" :value="item.abbrev">
-                {{ item.abbrev }} — {{ item.description }}
-              </option>
-            </select>
-            <AppIcon name="chevron-up-down" class="pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 opacity-70" />
-          </div>
+          <SelectField :value="store.version" :options="versionOptions" label="Versão da Bíblia" @change="changeVersion" />
           <p class="px-1 text-sm text-muted select-none">{{ currentVersion?.copyright }}</p>
         </div>
       </section>
@@ -164,38 +93,14 @@
         <div class="divider-y">
           <template v-if="reminder.supported">
             <!-- Só no app Android: o navegador não acorda em horários marcados -->
-            <div v-if="isNative" class="flex items-center justify-between gap-4 p-2 select-none">
-              <span id="label-verse-notifications">
-                Versículo do dia
-                <span class="block text-sm text-muted">O texto chega 3 vezes ao dia, em horários variados entre 8h e 21h, até você ler</span>
-              </span>
-              <button
-                class="switch"
-                role="switch"
-                aria-labelledby="label-verse-notifications"
-                :aria-checked="store.verseNotifications"
-                :disabled="reminderBusy"
-                @click.prevent="toggleVerseNotifications"
-              ><span class="switch-thumb" /></button>
-            </div>
-            <div class="flex items-center justify-between gap-4 p-2 select-none">
-              <span v-if="isNative" id="label-reminder">
-                Lembrete da sequência
-                <span class="block text-sm text-muted">Avisa quantos dias seguidos você já leu, se ainda não leu até o horário escolhido</span>
-              </span>
-              <span v-else id="label-reminder">
-                Lembrar do versículo do dia
-                <span class="block text-sm text-muted">Uma notificação por dia, se você ainda não leu</span>
-              </span>
-              <button
-                class="switch"
-                role="switch"
-                aria-labelledby="label-reminder"
-                :aria-checked="store.reminderEnabled"
-                :disabled="reminderBusy"
-                @click.prevent="toggleReminder"
-              ><span class="switch-thumb" /></button>
-            </div>
+            <SwitchRow v-if="isNative" label="Versículo do dia" hint="O texto chega 3 vezes ao dia, em horários variados entre 8h e 21h, até você ler" :checked="store.verseNotifications" :disabled="reminderBusy" @toggle="toggleVerseNotifications" />
+            <SwitchRow
+              :label="isNative ? 'Lembrete da sequência' : 'Lembrar do versículo do dia'"
+              :hint="isNative ? 'Avisa quantos dias seguidos você já leu, se ainda não leu até o horário escolhido' : 'Uma notificação por dia, se você ainda não leu'"
+              :checked="store.reminderEnabled"
+              :disabled="reminderBusy"
+              @toggle="toggleReminder"
+            />
             <label v-if="store.reminderEnabled" class="flex items-center justify-between gap-4 p-2 select-none">
               <span>
                 Horário
@@ -211,22 +116,7 @@
                 <AppIcon name="clock" class="pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 opacity-70" />
               </span>
             </label>
-            <div
-              v-if="store.reminderEnabled || (isNative && store.verseNotifications)"
-              class="flex items-center justify-between gap-4 p-2 select-none"
-            >
-              <span id="label-reminder-silent">
-                Notificação silenciosa
-                <span class="block text-sm text-muted">Sem som nem vibração</span>
-              </span>
-              <button
-                class="switch"
-                role="switch"
-                aria-labelledby="label-reminder-silent"
-                :aria-checked="store.reminderSilent"
-                @click.prevent="store.setReminderSilent(!store.reminderSilent)"
-              ><span class="switch-thumb" /></button>
-            </div>
+            <SwitchRow v-if="store.reminderEnabled || (isNative && store.verseNotifications)" label="Notificação silenciosa" hint="Sem som nem vibração" :checked="store.reminderSilent" @toggle="store.setReminderSilent(!store.reminderSilent)" />
           </template>
           <p v-else class="p-2 text-sm text-muted select-none">
             Este navegador não permite lembretes com o app fechado. Eles funcionam no Chrome do Android,
@@ -317,7 +207,7 @@
         </div>
       </section>
     </div>
-  </div>
+  </AppPage>
 </template>
 
 <script setup>
@@ -386,6 +276,10 @@ const importInput = ref(null)
 const checking = ref(false)
 const nativeUpdate = useNativeUpdate()
 const updateAvailable = computed(() => (isNative ? nativeUpdate.available.value : $pwa?.needRefresh))
+
+const fontOptions = db.fontsFamily.map(({ id, name, family }) => ({ value: id, name, style: { fontFamily: family } }))
+const lineHeightOptions = db.lineHeights.map(({ id, name }) => ({ value: id, name }))
+const versionOptions = db.versions.map(({ abbrev, description }) => ({ value: abbrev, name: `${abbrev} — ${description}` }))
 
 const themePreview = {
   light: ['#f9fafb', '#d1d5db'],

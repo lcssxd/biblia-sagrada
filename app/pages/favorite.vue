@@ -1,82 +1,51 @@
 <template>
-  <div class="flex h-full flex-col overflow-hidden">
-    <Header class="flex items-center justify-between">
-      <h1>{{ tab === 'marks' ? 'Marcações' : 'Favoritos' }}</h1>
+  <AppPage :title="tab === 'marks' ? 'Marcações' : 'Favoritos'">
+    <template #actions>
       <span v-if="list.length" class="text-sm font-normal opacity-75">{{ list.length }}</span>
-    </Header>
+    </template>
 
-    <div class="flex gap-2 border-b border-gray-200 p-2 text-sm dark:border-gray-600 old:border-brown-200" role="tablist">
-      <button
-        v-for="option in tabs"
-        :key="option.id"
-        class="chip"
-        :class="{ 'chip-active': tab === option.id }"
-        role="tab"
-        :aria-selected="tab === option.id"
-        @click.prevent="tab = option.id"
-      >{{ option.name }}</button>
-    </div>
+    <SearchField v-if="hasSaved" v-model="query" placeholder="Buscar texto, livro ou anotação" label="Buscar nos salvos" />
+    <ChipBar :names="tabNames" :active="tabs.findIndex(option => option.id === tab)" label="Tipo" @select="tab = tabs[$event].id" />
 
     <div class="relative flex min-h-0 flex-1 flex-col overflow-y-auto pb-24">
       <Loading v-if="loading" />
       <div v-else-if="list.length" class="divider-y">
-        <div v-for="item in list" :key="`${item.book_number}:${item.chapter}:${item.verse}`" class="p-2">
-          <div class="flex items-center justify-between gap-2">
-            <span class="flex min-w-0 items-center gap-2 font-semibold select-none">
-              <span v-if="item.mark?.color" class="size-3 shrink-0 rounded-full" :class="`mark-${item.mark.color}`" aria-hidden="true" />
-              <span class="truncate">{{ referenceName(item.book_number, item.chapter, item.verse) }}</span>
-            </span>
-            <div class="flex items-center gap-1">
-              <button class="icon-btn" title="Copiar" aria-label="Copiar" @click.prevent="copyVerse(item)">
-                <AppIcon name="copy" class="size-5" />
-              </button>
-              <button
-                v-if="tab === 'favorites'"
-                class="icon-btn"
-                title="Remover dos favoritos"
-                aria-label="Remover dos favoritos"
-                @click.prevent="store.toggleFavoriteVerse(item)"
-              >
-                <AppIcon name="bookmark-slash" class="size-5" />
-              </button>
-              <button
-                v-else
-                class="icon-btn"
-                title="Remover marcação"
-                aria-label="Remover marcação"
-                @click.prevent="removeMark(item)"
-              >
-                <AppIcon name="trash" class="size-5" />
-              </button>
-            </div>
-          </div>
-          <button class="w-full text-left select-none" @click.prevent="goToText(item)">
-            <span v-html="verseToHtml(item.text)" />
-          </button>
+        <VerseItem
+          v-for="item in list"
+          :key="`${item.book_number}:${item.chapter}:${item.verse}`"
+          :verse="item"
+          :highlight="query.trim()"
+        >
+          <template v-if="item.mark?.color" #marker>
+            <span class="size-3 shrink-0 rounded-full" :class="`mark-${item.mark.color}`" aria-hidden="true" />
+          </template>
+          <template #actions>
+            <IconButton icon="copy" title="Copiar" @click.prevent="copyVerse(item)" />
+            <IconButton v-if="tab === 'favorites'" icon="bookmark-slash" title="Remover dos favoritos" @click.prevent="store.toggleFavoriteVerse(item)" />
+            <IconButton v-else icon="trash" title="Remover marcação" @click.prevent="removeMark(item)" />
+          </template>
           <p v-if="item.mark?.note" class="mt-1 flex gap-2 rounded-lg bg-gray-200/60 p-2 text-sm whitespace-pre-line dark:bg-gray-700/60 old:bg-brown-200/60">
             <AppIcon name="chat" class="mt-0.5 size-4 shrink-0 opacity-70" />
             <span>{{ item.mark.note }}</span>
           </p>
-        </div>
+        </VerseItem>
       </div>
-      <div v-else class="flex h-full items-center justify-center text-color">
-        <div class="flex flex-col items-center space-y-4 px-6 text-center">
-          <AppIcon :name="tab === 'marks' ? 'swatch' : 'bookmark'" class="size-16" />
-          <p class="select-none">{{ tab === 'marks' ? 'Nenhum versículo marcado' : 'Nenhum versículo salvo' }}</p>
-          <p v-if="tab === 'marks'" class="text-sm text-muted select-none">
-            Selecione versículos na Bíblia e toque em "Marcar" para escolher uma cor ou escrever uma anotação.
-          </p>
-        </div>
-      </div>
+      <p v-else-if="saved.length" class="p-4 text-center text-muted">
+        Nada encontrado{{ tab === 'marks' ? ' nas marcações' : ' nos favoritos' }}
+      </p>
+      <EmptyState v-else-if="tab === 'marks'" icon="swatch" text="Nenhum versículo marcado">
+        Selecione versículos na Bíblia e toque em "Marcar" para escolher uma cor ou escrever uma anotação.
+      </EmptyState>
+      <EmptyState v-else icon="bookmark" text="Nenhum versículo salvo" />
     </div>
-  </div>
+  </AppPage>
 </template>
 
 <script setup>
 import { useBibleStore } from '~/stores/bible'
 
 const store = useBibleStore()
-const { findBook, referenceName } = useBooks()
+const { referenceName } = useBooks()
 const { copy } = useCopy()
 const toast = useToast()
 
@@ -84,7 +53,17 @@ const tabs = [
   { id: 'favorites', name: 'Favoritos' },
   { id: 'marks', name: 'Marcações' }
 ]
-const tab = ref('favorites')
+const tabNames = tabs.map(option => option.name)
+
+// Abrir um versículo e voltar mantém a aba e a busca
+const tab = useState('savedTab', () => 'favorites')
+const query = useState('savedQuery', () => '')
+
+onBeforeRouteLeave(to => {
+  if (to.path.startsWith('/bible/')) return
+  tab.value = 'favorites'
+  query.value = ''
+})
 
 const loading = ref(true)
 const data = shallowRef(new Map())
@@ -110,7 +89,9 @@ onMounted(async () => {
 
 const verseOf = ref => data.value.get(ref.book_number)?.chapters.get(ref.chapter)?.find(v => v.verse === ref.verse)
 
-const list = computed(() => {
+const hasSaved = computed(() => store.favoriteVerses.length + store.markedVerses.length > 0)
+
+const saved = computed(() => {
   const refs = tab.value === 'marks' ? store.markedVerses : [...store.favoriteVerses].sort(byBibleOrder)
   return refs
     .map(ref => {
@@ -120,6 +101,16 @@ const list = computed(() => {
     .filter(Boolean)
 })
 
+const list = computed(() =>
+  saved.value.filter(item =>
+    matchesSaved({
+      reference: referenceName(item.book_number, item.chapter, item.verse),
+      text: item.text,
+      note: item.mark?.note
+    }, query.value)
+  )
+)
+
 const copyVerse = item =>
   copy(`"${verseToPlain(item.text)}" (${referenceName(item.book_number, item.chapter, item.verse)} ${store.version})`)
 
@@ -127,9 +118,5 @@ const removeMark = item => {
   store.setMarkColor(item, null)
   store.setMarkNote(item, '')
   toast.info('Marcação removida')
-}
-
-const goToText = item => {
-  navigateTo(bibleUrl(findBook(item.book_number), item.chapter, item.verse))
 }
 </script>

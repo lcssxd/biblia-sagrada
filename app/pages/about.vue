@@ -1,11 +1,5 @@
 <template>
-  <div class="flex h-full flex-col overflow-hidden">
-    <Header>
-      <NuxtLink to="/settings" class="flex w-fit cursor-pointer items-center space-x-2 outline-hidden">
-        <AppIcon name="arrow-long-left" class="size-5" />
-        <h1>Sobre</h1>
-      </NuxtLink>
-    </Header>
+  <AppPage title="Sobre" back="/settings">
     <div class="min-h-0 flex-1 overflow-y-auto pb-24">
       <section class="flex flex-col">
         <h2 class="title">Versão</h2>
@@ -48,7 +42,7 @@
         </a>
       </section>
     </div>
-  </div>
+  </AppPage>
 </template>
 
 <script setup>
@@ -56,12 +50,10 @@ const { db } = useBooks()
 const appVersion = useRuntimeConfig().public.appVersion
 
 const changelog = [
-  'Estudo: Confissão de Fé e Catecismos de Westminster completos, com busca',
-  'Músicas: lista do Hinário Novo Cântico e Saltério Reformado com letras',
-  'Início novo: versículo do dia em quadro e em tela cheia',
-  'Versículos dos dias anteriores em lista',
-  'Compare o versículo do dia nas cinco versões',
-  'Narração mais contínua, com menos pausa entre os versículos'
+  'Busca nos favoritos e nas marcações: por texto, livro ou anotação',
+  'Ao abrir um versículo salvo e voltar, a busca continua como estava',
+  'Telas revistas: campos, botões e listas iguais em todo o app',
+  'Links compartilhados mostram a passagem na prévia'
 ]
 
 const technologies = ['Nuxt 4', 'Vue 3', 'Pinia', 'Tailwind CSS 4', 'Vite PWA']

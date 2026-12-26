@@ -1,11 +1,8 @@
 <template>
-  <div class="flex h-full flex-col overflow-hidden">
-    <Header class="flex items-center justify-between">
-      <h1>Compartilhado</h1>
-      <button v-if="verses.length" class="icon-btn" title="Copiar" aria-label="Copiar" @click.prevent="copyVerses">
-        <AppIcon name="copy" class="size-5" />
-      </button>
-    </Header>
+  <AppPage title="Compartilhado">
+    <template #actions>
+      <IconButton v-if="verses.length" icon="copy" title="Copiar" @click.prevent="copyVerses" />
+    </template>
     <div class="relative min-h-0 flex-1">
       <Loading v-if="loading" />
       <div v-else class="flex h-full items-center justify-center">
@@ -25,7 +22,7 @@
         <p v-else class="text-color select-none">Nenhum versículo encontrado</p>
       </div>
     </div>
-  </div>
+  </AppPage>
 </template>
 
 <script setup>

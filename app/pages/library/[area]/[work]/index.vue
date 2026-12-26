@@ -1,26 +1,8 @@
 <template>
-  <div class="flex h-full flex-col overflow-hidden">
-    <Header>
-      <NuxtLink :to="`/library/${route.params.area}`" class="flex w-fit max-w-full cursor-pointer items-center space-x-2 outline-hidden">
-        <AppIcon name="arrow-long-left" class="size-5" />
-        <h1 class="truncate">{{ work?.name || 'Não encontrado' }}</h1>
-      </NuxtLink>
-    </Header>
+  <AppPage :title="work?.name || 'Não encontrado'" :back="`/library/${route.params.area}`">
 
     <!-- Busca e partes ficam fixas; só a lista rola -->
-    <div class="relative shrink-0 text-color">
-      <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-        <AppIcon name="magnifying-glass" class="size-5" />
-      </span>
-      <input
-        v-model="query"
-        type="search"
-        class="input-field"
-        :placeholder="work?.search"
-        :aria-label="work?.search"
-        autocomplete="off"
-      >
-    </div>
+    <SearchField v-model="query" :placeholder="work?.search" />
     <ChipBar v-if="visible.length" :names="names" :active="active" label="Partes" @select="goTo" />
 
     <div ref="scroller" class="relative min-h-0 flex-1 overflow-y-auto pb-24" @scroll.passive="onScroll">
@@ -49,7 +31,7 @@
         </p>
       </template>
     </div>
-  </div>
+  </AppPage>
 </template>
 
 <script setup>

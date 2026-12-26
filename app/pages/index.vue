@@ -1,7 +1,6 @@
 <template>
-  <div class="flex h-full flex-col overflow-hidden">
-    <Header class="flex items-center justify-between">
-      <h1 class="min-w-0 truncate">{{ greeting }}</h1>
+  <AppPage :title="greeting">
+    <template #actions>
       <div class="flex shrink-0 items-center gap-1">
         <!-- Dias seguidos: toque para ver a semana -->
         <button
@@ -14,14 +13,10 @@
           <AppIcon name="bolt" class="size-5" />
           <span class="tabular-nums">{{ store.streak }}</span>
         </button>
-        <NuxtLink to="/library/study" class="icon-btn" aria-label="Estudo" title="Estudo">
-          <AppIcon name="academic-cap" class="size-6" />
-        </NuxtLink>
-        <NuxtLink to="/library/music" class="icon-btn" aria-label="Músicas" title="Músicas">
-          <AppIcon name="musical-note" class="size-5" />
-        </NuxtLink>
+        <IconButton to="/library/study" icon="academic-cap" title="Estudo" large />
+        <IconButton to="/library/music" icon="musical-note" title="Músicas" />
       </div>
-    </Header>
+    </template>
     <div class="relative min-h-0 flex-1">
       <Loading v-if="loading" />
       <div v-else class="flex size-full min-h-0 flex-col justify-between gap-4 p-4">
@@ -34,17 +29,11 @@
               <DailyText :verses="verses" class="text-[1.3em] leading-snug" />
             </span>
           </button>
-          <DailyActions class="daily-shade shrink-0 px-3 pt-6 pb-3" @select="runAction" />
+          <ActionBar plain class="daily-shade shrink-0 px-3 pt-6 pb-3" :actions="mainActions" label="Ações do versículo do dia" @select="runAction" />
         </div>
         <p v-else class="px-2 text-color select-none">Nenhum versículo encontrado</p>
         <!-- Continuar de onde parou -->
-        <NuxtLink v-if="lastRead" :to="lastRead.url" class="continue-card shrink-0">
-          <span class="min-w-0">
-            <span class="block text-sm text-muted">Continuar lendo</span>
-            <span class="block truncate font-semibold">{{ lastRead.label }}</span>
-          </span>
-          <AppIcon name="arrow-right" class="size-5 shrink-0" />
-        </NuxtLink>
+        <LinkCard v-if="lastRead" class="shrink-0" :to="lastRead.url" overline="Continuar lendo" :title="lastRead.label" />
       </div>
     </div>
 
@@ -58,16 +47,14 @@
                 <h2 class="text-sm">{{ title }}</h2>
                 <p class="text-[1.2em] font-semibold">{{ reference }} {{ store.version }}</p>
               </div>
-              <button class="icon-btn -mr-2" title="Fechar" aria-label="Fechar" @click.prevent="closeFull">
-                <AppIcon name="x-mark" class="size-6" />
-              </button>
+              <IconButton icon="x-mark" large class="-mr-2" title="Fechar" @click.prevent="closeFull" />
             </div>
             <div class="min-h-0 flex-1 overflow-y-auto px-6 pb-6 [scrollbar-width:none]">
               <DailyText :verses="verses" class="text-[1.65em] leading-normal" />
             </div>
           </div>
           <div class="daily-shade absolute inset-x-0 bottom-0 flex justify-center px-4 pt-12 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-            <DailyActions class="w-full max-w-2xl" @select="runAction" />
+            <ActionBar plain class="w-full max-w-2xl" :actions="mainActions" label="Ações do versículo do dia" @select="runAction" />
           </div>
         </div>
       </Transition>
@@ -75,10 +62,7 @@
 
     <BottomSheet :open="sheet === 'more'" title="Mais opções" @close="sheet = null">
       <div class="flex flex-col gap-2">
-        <button v-for="option in moreOptions" :key="option.id" class="share-option" @click.prevent="runAction(option.id)">
-          <AppIcon :name="option.icon" class="size-6 shrink-0" />
-          <span class="font-semibold">{{ option.name }}</span>
-        </button>
+        <OptionButton v-for="option in moreOptions" :key="option.id" :icon="option.icon" :name="option.name" @click.prevent="runAction(option.id)" />
       </div>
     </BottomSheet>
 
@@ -161,7 +145,7 @@
         {{ store.readToday ? 'Leitura de hoje feita.' : 'Abra o versículo de hoje para manter a sequência.' }}
       </p>
     </BottomSheet>
-  </div>
+  </AppPage>
 </template>
 
 <script setup>
@@ -371,6 +355,13 @@ const passageUrl = () => {
   const ref = dailyRef.value
   return bibleUrl(findBook(ref.book_number), ref.chapter, ref.verse_end ? `${ref.verse}-${ref.verse_end}` : ref.verse)
 }
+
+const mainActions = [
+  { id: 'share', name: 'Compartilhar', icon: 'share' },
+  { id: 'chapter', name: 'Ler capítulo', title: 'Ler capítulo inteiro', icon: 'book-open' },
+  { id: 'image', name: 'Imagem', title: 'Criar imagem', icon: 'photo' },
+  { id: 'more', name: 'Mais', title: 'Mais opções', icon: 'ellipsis' }
+]
 
 const moreOptions = [
   { id: 'compare', name: 'Comparar versões', icon: 'arrows-right-left' },

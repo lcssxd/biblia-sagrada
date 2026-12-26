@@ -1,14 +1,8 @@
 <template>
-  <div class="flex h-full flex-col overflow-hidden">
-    <Header class="flex items-center justify-between gap-2">
-      <button class="flex min-w-0 items-center space-x-2 outline-hidden" @click.prevent="goBack">
-        <AppIcon name="arrow-long-left" class="size-5" />
-        <h1 class="truncate">{{ heading }}</h1>
-      </button>
-      <button v-if="item?.blocks" class="icon-btn" title="Copiar" aria-label="Copiar" @click.prevent="copyItem">
-        <AppIcon name="copy" class="size-5" />
-      </button>
-    </Header>
+  <AppPage :title="heading" can-go-back @back="goBack">
+    <template #actions>
+      <IconButton v-if="item?.blocks" icon="copy" title="Copiar" @click.prevent="copyItem" />
+    </template>
 
     <div class="relative min-h-0 flex-1 overflow-y-auto">
       <Loading v-if="loading" />
@@ -48,16 +42,10 @@
     </div>
 
     <!-- Anterior e próximo -->
-    <div v-if="item" class="flex shrink-0 items-center justify-between px-4 py-2">
-      <button class="btn-prev-next" :disabled="!previous" aria-label="Anterior" title="Anterior" @click.prevent="open(previous)">
-        <AppIcon name="chevron-left" class="size-5" />
-      </button>
+    <PrevNext v-if="item" class="shrink-0 px-4 py-2" :previous="previous?.title" :next="next?.title" @previous="open(previous)" @next="open(next)">
       <span class="text-sm text-muted tabular-nums select-none">{{ position + 1 }} de {{ entries.length }}</span>
-      <button class="btn-prev-next" :disabled="!next" aria-label="Próximo" title="Próximo" @click.prevent="open(next)">
-        <AppIcon name="chevron-right" class="size-5" />
-      </button>
-    </div>
-  </div>
+    </PrevNext>
+  </AppPage>
 </template>
 
 <script setup>

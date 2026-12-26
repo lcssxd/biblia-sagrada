@@ -1,35 +1,15 @@
 <template>
-  <div class="flex h-full flex-col overflow-hidden">
-    <Header class="flex items-center justify-between gap-2">
-      <button
-        class="flex min-w-0 items-center space-x-2 outline-hidden"
-        :class="view.book ? 'cursor-pointer' : 'cursor-default'"
-        @click.prevent="goUp"
-      >
-        <AppIcon v-if="view.book" name="arrow-long-left" class="size-5" />
-        <h1 class="truncate">{{ currentName }}</h1>
-      </button>
+  <AppPage :title="currentName" :can-go-back="Boolean(view.book)" @back="goUp">
+    <template #actions>
       <Transition name="fade" mode="out-in">
         <div v-if="view.book && view.chapter && selected.length" class="flex items-center gap-1">
           <span class="mr-1 text-sm font-normal whitespace-nowrap opacity-75" aria-live="polite">
             {{ selected.length }} {{ selected.length === 1 ? 'selecionado' : 'selecionados' }}
           </span>
-          <button class="icon-btn" title="Selecionar todos" aria-label="Selecionar todos" @click.prevent="selectAllVerses">
-            <AppIcon name="select-all" class="size-5" />
-          </button>
-          <button class="icon-btn" title="Cancelar seleção" aria-label="Cancelar seleção" @click.prevent="clearSelection">
-            <AppIcon name="x-mark" class="size-5" />
-          </button>
+          <IconButton icon="select-all" title="Selecionar todos" @click.prevent="selectAllVerses" />
+          <IconButton icon="x-mark" title="Cancelar seleção" @click.prevent="clearSelection" />
         </div>
-        <button
-          v-else-if="view.chapter && speech.supported && !(speech.active.value && following)"
-          class="icon-btn"
-          title="Ouvir capítulo"
-          aria-label="Ouvir capítulo"
-          @click.prevent="listenChapter"
-        >
-          <AppIcon name="speaker-wave" class="size-5" />
-        </button>
+        <IconButton v-else-if="view.chapter && speech.supported && !(speech.active.value && following)" icon="speaker-wave" title="Ouvir capítulo" @click.prevent="listenChapter" />
         <span v-else-if="view.book && !view.chapter" class="text-sm font-normal whitespace-nowrap opacity-75">
           {{ chapterCount }} capítulos
         </span>
@@ -43,25 +23,17 @@
           <AppIcon :name="isGrid ? 'list-bullet' : 'squares-2x2'" class="size-5" />
         </button>
       </Transition>
-    </Header>
+    </template>
 
     <!-- Localizador de livros / referências -->
-    <div v-if="!view.book" class="relative text-color">
-      <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-        <AppIcon name="magnifying-glass" class="size-5" />
-      </span>
-      <input
-        ref="locatorInput"
-        v-model="locator"
-        type="search"
-        class="input-field border-b-0"
-        placeholder="Localizar livro"
-        autocomplete="off"
-        enterkeyhint="go"
-        aria-label="Localizar livro"
-        @keydown.enter.prevent="openFirstResult"
-      >
-    </div>
+    <SearchField
+      v-if="!view.book"
+      v-model="locator"
+      class="border-b-0"
+      placeholder="Localizar livro"
+      enterkeyhint="go"
+      @keydown.enter.prevent="openFirstResult"
+    />
 
     <div
       ref="scroller"
@@ -77,48 +49,15 @@
           <!-- Lista de livros -->
           <template v-if="!view.book">
             <template v-if="locator.trim()">
-              <div v-if="isGrid" class="grid grid-cols-2 gap-1.5 p-2 sm:grid-cols-3">
-                <button
-                  v-for="book in locatedBooks"
-                  :key="book.book_number"
-                  class="btn-tile"
-                  @click.prevent="selectBook(book)"
-                >{{ book.name }}</button>
-              </div>
-              <div v-else class="divider-y">
-                <button
-                  v-for="book in locatedBooks"
-                  :key="book.book_number"
-                  class="flex items-center justify-between p-2 text-left outline-hidden select-none"
-                  @click.prevent="selectBook(book)"
-                >
-                  <span>{{ book.name }}</span>
-                  <span class="text-sm text-muted">{{ book.book_number <= 460 ? 'Antigo' : 'Novo' }} Testamento</span>
-                </button>
-              </div>
+              <BookList :books="locatedBooks" :grid="isGrid" show-testament @select="selectBook" />
               <p v-if="!locatedBooks.length" class="p-2 text-center text-muted">
                 Nenhum livro encontrado
               </p>
             </template>
             <div v-else class="flex flex-col">
-              <div v-for="testament in testaments" :key="testament.name" :class="isGrid ? 'flex flex-col' : 'divider-y'">
+              <div v-for="testament in testaments" :key="testament.name" class="flex flex-col">
                 <h2 class="title sticky top-0 z-10">{{ testament.name }}</h2>
-                <div v-if="isGrid" class="grid grid-cols-2 gap-1.5 p-2 sm:grid-cols-3">
-                  <button
-                    v-for="book in testament.books"
-                    :key="book.book_number"
-                    class="btn-tile"
-                    @click.prevent="selectBook(book)"
-                  >{{ book.name }}</button>
-                </div>
-                <template v-else>
-                  <button
-                    v-for="book in testament.books"
-                    :key="book.book_number"
-                    class="p-2 text-left font-normal outline-hidden select-none"
-                    @click.prevent="selectBook(book)"
-                  >{{ book.name }}</button>
-                </template>
+                <BookList :books="testament.books" :grid="isGrid" @select="selectBook" />
               </div>
             </div>
           </template>
@@ -159,15 +98,7 @@
                     >
                       <span class="superscript">{{ verseItem.verse }}</span>
                       {{ ' ' }}<span v-html="verseHtml(verseItem)" />
-                      <span
-                        v-if="store.markOf(verseItem)?.note"
-                        role="button"
-                        tabindex="0"
-                        title="Ver anotação"
-                        aria-label="Ver anotação"
-                        @click.stop="openMark([verseItem])"
-                        @keydown.enter.space.stop.prevent="openMark([verseItem])"
-                      ><AppIcon name="chat" class="note-icon" /></span>
+                      <NoteButton v-if="store.markOf(verseItem)?.note" @open="openMark([verseItem])" />
                     </span>{{ ' ' }}
                   </template>
                 </p>
@@ -185,15 +116,7 @@
                   >
                     <span class="superscript">{{ verseItem.verse }}</span>
                     {{ ' ' }}<span v-html="verseHtml(verseItem)" />
-                    <span
-                      v-if="store.markOf(verseItem)?.note"
-                      role="button"
-                      tabindex="0"
-                      title="Ver anotação"
-                      aria-label="Ver anotação"
-                      @click.stop.prevent="openMark([verseItem])"
-                      @keydown.enter.space.stop.prevent="openMark([verseItem])"
-                    ><AppIcon name="chat" class="note-icon" /></span>
+                    <NoteButton v-if="store.markOf(verseItem)?.note" @open="openMark([verseItem])" />
                   </button>
                 </template>
               </template>
@@ -203,46 +126,22 @@
             <div class="pointer-events-none sticky bottom-3 px-3 pt-2">
               <Transition name="fade" mode="out-in">
                 <!-- Ações dos versículos selecionados -->
-                <div v-if="selected.length" class="selection-bar" role="toolbar" aria-label="Ações dos versículos selecionados">
-                  <!-- Em telas bem estreitas ficam só os ícones (o nome continua para leitores de tela) -->
-                  <button class="selection-bar-btn" title="Copiar" @click.prevent="copySelected">
-                    <AppIcon name="copy" class="size-5" /><span class="selection-bar-label">Copiar</span>
-                  </button>
-                  <button class="selection-bar-btn" title="Compartilhar" @click.prevent="sheet = 'share'">
-                    <AppIcon name="share" class="size-5" /><span class="selection-bar-label">Compartilhar</span>
-                  </button>
-                  <button
-                    class="selection-bar-btn"
-                    :title="store.isFavorite(selected[0]) ? 'Remover dos favoritos' : 'Favoritar'"
-                    @click.prevent="favoriteSelected"
-                  >
-                    <AppIcon :name="store.isFavorite(selected[0]) ? 'bookmark-slash' : 'bookmark'" class="size-5" />
-                    <span class="selection-bar-label">{{ store.isFavorite(selected[0]) ? 'Remover' : 'Favoritar' }}</span>
-                  </button>
-                  <button class="selection-bar-btn" title="Marcar" @click.prevent="openMark()">
-                    <AppIcon name="swatch" class="size-5" /><span class="selection-bar-label">Marcar</span>
-                  </button>
-                  <button class="selection-bar-btn" title="Comparar versões" @click.prevent="openCompare">
-                    <AppIcon name="arrows-right-left" class="size-5" /><span class="selection-bar-label">Comparar</span>
-                  </button>
-                </div>
+                <ActionBar
+                  v-if="selected.length"
+                  class="pointer-events-auto mx-auto max-w-md"
+                  :actions="selectionActions"
+                  label="Ações dos versículos selecionados"
+                  @select="runSelectionAction"
+                />
                 <!-- Anterior/próximo: atravessa livros; desabilita só em Gênesis 1 e Apocalipse 22 -->
-                <div v-else class="flex w-full items-center justify-between">
-                  <button
-                    class="btn-prev-next pointer-events-auto"
-                    :disabled="!previousChapter"
-                    :title="previousChapter?.label"
-                    :aria-label="previousChapter ? `Capítulo anterior: ${previousChapter.label}` : 'Não há capítulo anterior'"
-                    @click.prevent="goToChapter(previousChapter, 'prev')"
-                  ><AppIcon name="chevron-left" class="size-5" /></button>
-                  <button
-                    class="btn-prev-next pointer-events-auto"
-                    :disabled="!nextChapter"
-                    :title="nextChapter?.label"
-                    :aria-label="nextChapter ? `Próximo capítulo: ${nextChapter.label}` : 'Não há próximo capítulo'"
-                    @click.prevent="goToChapter(nextChapter, 'next')"
-                  ><AppIcon name="chevron-right" class="size-5" /></button>
-                </div>
+                <PrevNext
+                  v-else
+                  class="w-full"
+                  :previous="previousChapter?.label"
+                  :next="nextChapter?.label"
+                  @previous="goToChapter(previousChapter, 'prev')"
+                  @next="goToChapter(nextChapter, 'next')"
+                />
               </Transition>
             </div>
           </div>
@@ -294,15 +193,12 @@
 
     <!-- Compartilhar: texto e link, ou imagem -->
     <BottomSheet :open="sheet === 'share'" :title="`Compartilhar ${selectionLabel}`" @close="sheet = null">
-      <div class="flex flex-col gap-2">
-        <button class="share-option" @click.prevent="shareSelected">
-          <AppIcon name="share" class="size-6 shrink-0" />
-          <span class="min-w-0 text-left">
-            <span class="block font-semibold">Texto e link</span>
-            <span class="block text-sm text-muted">O texto com a referência e o link da passagem</span>
-          </span>
-        </button>
-      </div>
+      <OptionButton
+        icon="share"
+        name="Texto e link"
+        hint="O texto com a referência e o link da passagem"
+        @click.prevent="shareSelected"
+      />
       <p class="mt-4 mb-2 text-sm text-muted select-none">Como imagem, nas cores do tema</p>
       <ImageFormatOptions @select="shareSelectedImage" />
     </BottomSheet>
@@ -316,7 +212,7 @@
       :verses="compareVerses"
       @close="sheet = null"
     />
-  </div>
+  </AppPage>
 </template>
 
 <script setup>
@@ -791,4 +687,26 @@ const favoriteSelected = () => {
   toast.success(wasFavorite ? 'Removido dos favoritos' : 'Adicionado aos favoritos')
   clearSelection()
 }
+
+// Em telas bem estreitas ficam só os ícones (o nome continua para leitores de tela)
+const selectionActions = computed(() => {
+  const favorite = store.isFavorite(selected.value[0])
+  return [
+    { id: 'copy', name: 'Copiar', icon: 'copy' },
+    { id: 'share', name: 'Compartilhar', icon: 'share' },
+    favorite
+      ? { id: 'favorite', name: 'Remover', title: 'Remover dos favoritos', icon: 'bookmark-slash' }
+      : { id: 'favorite', name: 'Favoritar', icon: 'bookmark' },
+    { id: 'mark', name: 'Marcar', icon: 'swatch' },
+    { id: 'compare', name: 'Comparar', title: 'Comparar versões', icon: 'arrows-right-left' }
+  ]
+})
+
+const runSelectionAction = action => ({
+  copy: copySelected,
+  share: () => { sheet.value = 'share' },
+  favorite: favoriteSelected,
+  mark: () => openMark(),
+  compare: openCompare
+})[action]()
 </script>

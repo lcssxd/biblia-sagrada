@@ -1,40 +1,12 @@
 <template>
-  <div class="flex h-full flex-col overflow-hidden">
-    <Header>
-      <h1>Procurar</h1>
-    </Header>
-    <div class="relative text-color">
-      <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-        <AppIcon name="magnifying-glass" class="size-5" />
-      </span>
-      <input
-        v-model="query"
-        type="search"
-        class="input-field"
-        placeholder="Buscar palavras ou frases"
-        aria-label="Procurar"
-        autocomplete="off"
-        autofocus
-      >
-    </div>
-    <div class="flex gap-2 border-b border-gray-200 p-2 text-sm dark:border-gray-600 old:border-brown-200">
-      <button
-        v-for="option in scopes"
-        :key="option.id"
-        class="chip"
-        :class="{ 'chip-active': scope === option.id }"
-        :aria-pressed="scope === option.id"
-        @click.prevent="scope = option.id"
-      >{{ option.name }}</button>
-    </div>
+  <AppPage title="Procurar">
+    <SearchField v-model="query" placeholder="Buscar palavras ou frases" label="Procurar" autofocus />
+    <ChipBar :names="scopeNames" :active="scopes.findIndex(option => option.id === scope)" label="Onde procurar" @select="scope = scopes[$event].id" />
     <div v-if="showResults" class="border-b border-gray-200 p-2 text-muted dark:border-gray-600 old:border-brown-200">
       {{ results.length }} {{ results.length === 1 ? 'resultado encontrado' : 'resultados encontrados' }}
     </div>
     <div class="min-h-0 flex-1 overflow-y-auto pb-24">
-      <div v-if="!term && !searching" class="flex h-full flex-col items-center justify-center space-y-4 text-color">
-        <AppIcon name="magnifying-glass" class="size-16" />
-        <p class="select-none">Busque por um texto</p>
-      </div>
+      <EmptyState v-if="!term && !searching" icon="magnifying-glass" text="Busque por um texto" />
       <div v-else-if="tooShort" class="flex h-full items-center justify-center">
         <p class="j-tag">A pesquisa requer pelo menos {{ MIN_LENGTH }} caracteres</p>
       </div>
@@ -43,15 +15,12 @@
       </div>
       <template v-else-if="results.length">
         <div class="divider-y">
-          <button
+          <VerseItem
             v-for="item in visibleResults"
             :key="`${item.book_number}:${item.chapter}:${item.verse}`"
-            class="p-2 text-left outline-hidden select-none"
-            @click.prevent="goToText(item)"
-          >
-            <span class="font-semibold">{{ referenceName(item.book_number, item.chapter, item.verse) }}</span>
-            <p v-html="verseToHtml(item.text, term)" />
-          </button>
+            :verse="item"
+            :highlight="term"
+          />
         </div>
         <button
           v-if="visibleResults.length < results.length"
@@ -61,7 +30,7 @@
       </template>
       <div v-else class="p-2 text-center text-muted">Nenhum texto foi encontrado</div>
     </div>
-  </div>
+  </AppPage>
 </template>
 
 <script setup>
@@ -71,13 +40,14 @@ const MIN_LENGTH = 3
 const PAGE_SIZE = 100
 
 const store = useBibleStore()
-const { findBook, referenceName } = useBooks()
 
 const scopes = [
   { id: 'all', name: 'Todos' },
   { id: 'old', name: 'Antigo Testamento' },
   { id: 'new', name: 'Novo Testamento' }
 ]
+
+const scopeNames = scopes.map(option => option.name)
 
 const query = ref('')
 const term = ref('')
@@ -143,8 +113,4 @@ watch(scope, () => {
 
 onMounted(buildIndex)
 onBeforeUnmount(() => clearTimeout(timer))
-
-const goToText = verseItem => {
-  navigateTo(bibleUrl(findBook(verseItem.book_number), verseItem.chapter, verseItem.verse))
-}
 </script>

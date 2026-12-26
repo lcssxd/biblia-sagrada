@@ -1,9 +1,10 @@
 <template>
   <div class="flex flex-col gap-2">
-    <button
+    <OptionButton
       v-for="format in IMAGE_FORMATS"
       :key="format.id"
-      class="share-option"
+      :name="`Imagem para ${format.name}`"
+      :hint="format.hint"
       @click.prevent="emit('select', format.id)"
     >
       <!-- Desenho do formato, na proporção da imagem -->
@@ -13,11 +14,7 @@
           :style="{ height: '100%', aspectRatio: `1080 / ${format.height}` }"
         />
       </span>
-      <span class="min-w-0 text-left">
-        <span class="block font-semibold">Imagem para {{ format.name }}</span>
-        <span class="block text-sm text-muted">{{ format.hint }}</span>
-      </span>
-    </button>
+    </OptionButton>
   </div>
 </template>
 

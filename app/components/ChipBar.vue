@@ -1,5 +1,4 @@
 <template>
-  <!-- Faixa de opções numa linha só: rola com o dedo, a roda, arrastando ou pelas setas (mouse) -->
   <div class="relative shrink-0 border-b border-gray-200 text-sm dark:border-gray-600 old:border-brown-200">
     <nav
       ref="bar"
@@ -31,6 +30,7 @@
 </template>
 
 <script setup>
+/** Faixa de opções numa linha só: rola com o dedo, a roda, arrastando ou pelas setas (mouse) */
 const props = defineProps({
   names: { type: Array, required: true },
   active: { type: Number, default: 0 },
