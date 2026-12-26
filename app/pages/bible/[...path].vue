@@ -356,6 +356,16 @@ const testaments = [
 /* ---------- Endereço → tela ---------- */
 const pathParts = computed(() => [].concat(route.params.path || []).filter(Boolean))
 
+// Título da aba: é o nome que o navegador sugere ao compartilhar ou salvar a página
+useHead({
+  title: () => {
+    const [slug, chapter, verses] = pathParts.value
+    const book = findBookBySlug(slug)
+    if (!book) return 'Bíblia Sagrada'
+    return `${book.name}${chapter ? ` ${chapter}` : ''}${verses ? `:${verses}` : ''} · Bíblia Sagrada`
+  }
+})
+
 let syncToken = 0
 const sync = async () => {
   const token = ++syncToken

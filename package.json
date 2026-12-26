@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "nuxt dev",
-    "build": "nuxt build && node scripts/patch-sw.mjs",
-    "generate": "nuxt generate && node scripts/patch-sw.mjs",
+    "build": "nuxt build && node scripts/patch-sw.mjs && node scripts/link-preview.mjs",
+    "generate": "nuxt generate && node scripts/patch-sw.mjs && node scripts/link-preview.mjs",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "test": "vitest run",

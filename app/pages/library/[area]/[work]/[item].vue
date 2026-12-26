@@ -79,6 +79,7 @@ const sectionName = computed(() => entries.value[position.value]?.section)
 const previous = computed(() => entries.value[position.value - 1]?.item)
 const next = computed(() => entries.value[position.value + 1]?.item)
 const heading = computed(() => (item.value && (work.label?.(item.value) || item.value.title)) || work?.name || 'Não encontrado')
+useHead({ title: () => `${heading.value} · ${work?.name || 'Bíblia Sagrada'}` })
 const refs = computed(() => parseRefs(item.value?.refs))
 
 const verseNumber = line => /^(\d+)\s/.exec(line)?.[1]

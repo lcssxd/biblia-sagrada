@@ -22,4 +22,5 @@
 <script setup>
 const route = useRoute()
 const area = findArea(route.params.area)
+useHead({ title: `${area?.name || 'Não encontrado'} · Bíblia Sagrada` })
 </script>

@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs'
 import tailwindcss from '@tailwindcss/vite'
 
+const SITE = 'https://biblia-sagrada-nuxt.vercel.app'
+const DESCRIPTION = 'Leia, ouça e compare a Bíblia em cinco versões, com versículo do dia, estudo e músicas.'
+
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8'))
 
 export default defineNuxtConfig({
@@ -50,7 +53,19 @@ export default defineNuxtConfig({
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
-        { name: 'description', content: 'Aplicativo da Sagrada Escritura' },
+        { name: 'description', content: DESCRIPTION },
+        // Prévia dos links compartilhados; nas passagens, scripts/link-preview troca título e descrição
+        { property: 'og:type', content: 'website' },
+        { property: 'og:site_name', content: 'Bíblia Sagrada' },
+        { property: 'og:locale', content: 'pt_BR' },
+        { property: 'og:title', content: 'Bíblia Sagrada' },
+        { property: 'og:description', content: DESCRIPTION },
+        { property: 'og:image', content: `${SITE}/preview.png` },
+        { property: 'og:image:type', content: 'image/png' },
+        { property: 'og:image:width', content: '1200' },
+        { property: 'og:image:height', content: '630' },
+        { property: 'og:image:alt', content: 'Bíblia Sagrada' },
+        { name: 'twitter:card', content: 'summary_large_image' },
         { name: 'format-detection', content: 'telephone=no' },
         { name: 'theme-color', content: '#374151' }
       ],
@@ -80,7 +95,7 @@ export default defineNuxtConfig({
       // 200.html/404.html entram na lista como "/200" e "/404", que a Vercel não
       // serve (404). Um único arquivo com erro impede a instalação do service
       // worker novo — e o app fica preso na versão antiga.
-      globIgnores: ['data/**', '200.html', '404.html'],
+      globIgnores: ['data/**', 'preview.png', '200.html', '404.html'],
       cleanupOutdatedCaches: true,
       runtimeCaching: [
         {

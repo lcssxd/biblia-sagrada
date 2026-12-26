@@ -1,4 +1,4 @@
-import { normalizeForSearch } from '~/utils/bibleText'
+import { normalizeForSearch } from '../utils/bibleText.js'
 
 /**
  * Biblioteca: materiais de estudo e músicas.

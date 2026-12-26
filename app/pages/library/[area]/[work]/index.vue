@@ -55,6 +55,7 @@
 <script setup>
 const route = useRoute()
 const work = findWork(route.params.area, route.params.work)
+useHead({ title: `${work?.name || 'Não encontrado'} · Bíblia Sagrada` })
 const saved = libraryPosition.get(route.params.work)
 
 const loading = ref(true)
