@@ -23,7 +23,12 @@
     "vue-router": "^5.7.1"
   },
   "engines": {
-    "node": ">=20.19.0"
+    "node": ">=22"
+  },
+  "overrides": {
+    "@mapbox/node-pre-gyp": {
+      "tar": "^8.0.2"
+    }
   },
   "devDependencies": {
     "vitest": "^5.1.2"
