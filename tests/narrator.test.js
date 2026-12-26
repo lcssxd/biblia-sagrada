@@ -130,6 +130,82 @@ describe('narrador', () => {
     expect(narrator.current.value.verse).toBe(2)
   })
 
+  describe('com versículos emendados', () => {
+    let joinable
+    beforeEach(() => {
+      joinable = true
+      narrator = createNarrator({
+        speak: (text, handlers) => { spoken.push(text); last = handlers },
+        cancel: () => {},
+        canJoin: () => joinable,
+        onFinish,
+        onError
+      })
+    })
+
+    it('fala tudo de uma vez e acompanha versículo e palavra', () => {
+      narrator.start(list('um dois.', '', 'três quatro,', 'cinco seis.'))
+      expect(spoken).toEqual(['um dois; três quatro, cinco seis.'])
+      last.onWord(spoken[0].indexOf('dois'))
+      expect([narrator.current.value.verse, narrator.word.value]).toEqual([1, 1])
+      last.onWord(spoken[0].indexOf('três'))
+      expect([narrator.current.value.verse, narrator.word.value]).toEqual([3, 0])
+      last.onWord(spoken[0].indexOf('seis'))
+      expect([narrator.current.value.verse, narrator.word.value]).toEqual([4, 1])
+      end()
+      expect(onFinish).toHaveBeenCalledWith({ manual: false })
+    })
+
+    it('pausa, avança e volta a partir do versículo que está sendo lido', () => {
+      narrator.start(list('um.', 'dois três.', 'quatro.'))
+      last.onWord(spoken[0].indexOf('três'))
+      narrator.pause()
+      narrator.resume()
+      expect(spoken.at(-1)).toBe('três; quatro.')
+      narrator.previous()
+      expect(spoken.at(-1)).toBe('um; dois três; quatro.')
+      narrator.next()
+      expect(spoken.at(-1)).toBe('dois três; quatro.')
+    })
+
+    it('anuncia o capítulo sem repetir ao continuar', () => {
+      narrator.start(list('um dois.'), { intro: 'João, capítulo 2.' })
+      expect(spoken).toEqual(['João, capítulo 2. um dois.'])
+      last.onWord(0)
+      expect(narrator.word.value).toBe(null)
+      last.onWord(spoken[0].indexOf('dois'))
+      narrator.pause()
+      narrator.resume()
+      expect(spoken.at(-1)).toBe('dois.')
+    })
+
+    it('limita o tamanho sem partir versículos nem pular nenhum', () => {
+      const verse = 'palavra '.repeat(60).trim()
+      narrator.start(list(verse, verse, verse, verse))
+      expect(spoken[0].length).toBeLessThanOrEqual(1200)
+      last.onWord(spoken[0].length - 7)
+      end()
+      expect(narrator.current.value.verse).toBe(3)
+      last.onWord(spoken[1].length - 7)
+      end()
+      expect(onFinish).toHaveBeenCalledOnce()
+    })
+
+    it('voz que para no meio retoma da palavra atual', () => {
+      narrator.start(list('um dois.', 'palavra '.repeat(20).trim()))
+      last.onWord(spoken[0].indexOf('dois'))
+      end()
+      expect(spoken.at(-1).startsWith('dois; palavra')).toBe(true)
+      expect(narrator.current.value.verse).toBe(1)
+    })
+
+    it('voz que não informa palavras lê um versículo por vez', () => {
+      joinable = false
+      narrator.start(list('um.', 'dois.'))
+      expect(spoken).toEqual(['um.'])
+    })
+  })
+
   it('mantém a contagem das palavras entre trechos', () => {
     const words = Array.from({ length: 90 }, (_, i) => `palavra${i}`)
     narrator.start(list(words.join(' ')))

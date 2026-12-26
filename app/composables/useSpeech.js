@@ -57,7 +57,23 @@ let utterance = null
  * (comum no Android e nas vozes online); aí a posição é estimada pelo tempo, com
  * o ritmo medido nas falas anteriores da mesma voz.
  */
-const voicesWithBoundary = new Set()
+const BOUNDARY_KEY = 'speechBoundaryVoices'
+const readBoundaryVoices = () => {
+  try {
+    return JSON.parse(localStorage.getItem(BOUNDARY_KEY)) || []
+  } catch {
+    return []
+  }
+}
+const voicesWithBoundary = new Set(readBoundaryVoices())
+const setBoundary = (voiceKey, value) => {
+  if (voicesWithBoundary.has(voiceKey) === value) return
+  if (value) voicesWithBoundary.add(voiceKey)
+  else voicesWithBoundary.delete(voiceKey)
+  try {
+    localStorage.setItem(BOUNDARY_KEY, JSON.stringify([...voicesWithBoundary]))
+  } catch { /* sem espaço: descobre de novo na próxima vez */ }
+}
 const rhythm = new Map() // voz → ms por letra na velocidade 1
 let estimateTimer = null
 const stopEstimate = () => clearInterval(estimateTimer)
@@ -67,9 +83,14 @@ export const cancelSpeech = () => {
   if (speechSupported()) window.speechSynthesis.cancel()
 }
 
+const chosenVoice = store => voices.value.find(v => v.voiceURI === store.speechVoice) || voices.value[0]
+
+/** A voz escolhida informa cada palavra que diz? */
+export const reportsWords = store => voicesWithBoundary.has(chosenVoice(store)?.voiceURI || '')
+
 export const speakWith = (store, text, { onWord, onEnd, onError } = {}) => {
   stopEstimate()
-  const voice = voices.value.find(v => v.voiceURI === store.speechVoice) || voices.value[0]
+  const voice = chosenVoice(store)
   const own = new SpeechSynthesisUtterance(text)
   utterance = own
   // Avisos atrasados de uma fala cancelada não mexem na estimativa da atual
@@ -80,6 +101,7 @@ export const speakWith = (store, text, { onWord, onEnd, onError } = {}) => {
   // Voz com defeito: "termina" na hora sem ter começado. Sem esta checagem, a
   // narração contínua passaria muda por todos os capítulos
   let started = false
+  let reported = false // avisou alguma palavra nesta fala
   let startedAt = 0
   const requestedAt = performance.now()
   const voiceKey = voice?.voiceURI || ''
@@ -95,12 +117,14 @@ export const speakWith = (store, text, { onWord, onEnd, onError } = {}) => {
   }
   utterance.onboundary = event => {
     if (!onWord || event.name === 'sentence') return
-    voicesWithBoundary.add(voiceKey)
+    reported = true
+    setBoundary(voiceKey, true)
     stopEstimate()
     onWord(event.charIndex)
   }
   utterance.onend = () => {
     stopOwnEstimate()
+    if (started && !reported && text.length > 30) setBoundary(voiceKey, false)
     if (started && text.length > 30) rhythm.set(voiceKey, ((performance.now() - startedAt) / text.length) * rate)
     if (!started && performance.now() - requestedAt < 100) onError?.('silent')
     else onEnd?.()

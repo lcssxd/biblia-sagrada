@@ -282,13 +282,30 @@
     @apply text-amber-500 dark:text-amber-400 old:text-amber-300;
   }
 
-  /* Mesma altura das setas, para a linha da data não mudar de tamanho */
-  .day-today-btn {
-    @apply ml-auto flex h-8 shrink-0 items-center rounded-full border border-current/30 px-3 text-sm leading-none select-none;
+  /* Quadro do versículo do dia (quadrado; encolhe se faltar altura): nas cores do tema */
+  .daily-card {
+    @apply relative flex aspect-square max-h-[28rem] min-h-56 w-full shrink flex-col overflow-hidden rounded-3xl bg-gray-200 text-gray-800 shadow-lg select-none dark:bg-gray-700 dark:text-gray-50 old:bg-brown-200 old:text-brown-800;
   }
 
-  .day-nav-btn {
-    @apply flex size-8 shrink-0 items-center justify-center rounded-lg select-none disabled:opacity-30;
+  /* Sombreado atrás das ações (quadro e tela cheia) */
+  .daily-shade {
+    @apply bg-linear-to-t from-gray-400/60 to-transparent dark:from-gray-900/35 old:from-brown-300;
+  }
+
+  .daily-card-text {
+    @apply relative flex min-h-0 w-full flex-1 flex-col items-start px-5 pt-5 text-left hover:brightness-100 active:translate-y-0;
+  }
+
+  .daily-card-cut {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 4rem), transparent);
+  }
+
+  .daily-action {
+    @apply flex min-w-0 flex-col items-center gap-1 rounded-xl py-1.5 select-none;
+  }
+
+  .daily-full {
+    @apply fixed inset-0 z-[80] flex justify-center overflow-hidden bg-gray-200 text-gray-800 select-none dark:bg-gray-700 dark:text-gray-50 old:bg-brown-200 old:text-brown-800;
   }
 
   .streak-number-on svg {
@@ -323,6 +340,33 @@
 
   .chip-active {
     @apply border-gray-700 bg-gray-700 text-gray-50 dark:border-gray-50 dark:bg-gray-50 dark:text-gray-800 old:border-brown-700 old:bg-brown-700 old:text-brown-50;
+  }
+
+  /* Faixa de opções: esfumada no lado que ainda tem o que rolar; com mouse, some de vez sob a seta */
+  .chip-bar {
+    --arrow: 0rem;
+    @apply relative flex gap-2 overflow-x-auto p-2 pointer-fine:[--arrow:2.25rem];
+    scrollbar-width: none;
+  }
+
+  .chip-bar-left,
+  .chip-bar-right {
+    mask-image: linear-gradient(to right, transparent var(--left-hide, 0rem), #000 var(--left-show, 0rem), #000 calc(100% - var(--right-show, 0rem)), transparent calc(100% - var(--right-hide, 0rem)));
+  }
+
+  .chip-bar-left {
+    --left-hide: var(--arrow);
+    --left-show: calc(var(--arrow) + 2.5rem);
+  }
+
+  .chip-bar-right {
+    --right-hide: var(--arrow);
+    --right-show: calc(var(--arrow) + 2.5rem);
+  }
+
+  /* Setas da faixa de opções: só para quem usa mouse */
+  .chip-arrow {
+    @apply absolute inset-y-0 z-10 my-auto hidden size-8 items-center justify-center rounded-full select-none pointer-fine:flex;
   }
 
   .settings-field {

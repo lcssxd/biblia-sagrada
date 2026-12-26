@@ -56,19 +56,12 @@ const { db } = useBooks()
 const appVersion = useRuntimeConfig().public.appVersion
 
 const changelog = [
-  'Cada passagem tem seu próprio endereço (ex.: /bible/joao/3/16), pronto para compartilhar',
-  'Arraste para os lados para trocar de capítulo',
-  '"Continuar lendo" na tela inicial',
-  'Marque versículos com cores e escreva anotações (aba "Marcações" nos Favoritos)',
-  'Compare um versículo nas cinco versões',
-  'Ouça o capítulo em voz alta',
-  'Compartilhe o versículo do dia como imagem',
-  'Baixe as versões para ler sem internet',
-  'Tema automático, que acompanha o celular',
-  'Texto corrido, texto justificado e espaçamento entre linhas',
-  'Abertura mais rápida: cada livro é baixado só quando é lido',
-  'Livros em lista ou em grade',
-  'Melhor navegação pelo teclado e mais contraste nos textos secundários'
+  'Estudo: Confissão de Fé e Catecismos de Westminster completos, com busca',
+  'Músicas: lista do Hinário Novo Cântico e Saltério Reformado com letras',
+  'Início novo: versículo do dia em quadro e em tela cheia',
+  'Versículos dos dias anteriores em lista',
+  'Compare o versículo do dia nas cinco versões',
+  'Narração mais contínua, com menos pausa entre os versículos'
 ]
 
 const technologies = ['Nuxt 4', 'Vue 3', 'Pinia', 'Tailwind CSS 4', 'Vite PWA']

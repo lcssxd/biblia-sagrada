@@ -1,8 +1,8 @@
 <template>
   <div class="flex h-full flex-col overflow-hidden">
     <Header class="flex items-center justify-between">
-      <h1>Versículo do Dia</h1>
-      <div class="flex items-center gap-1">
+      <h1 class="min-w-0 truncate">{{ greeting }}</h1>
+      <div class="flex shrink-0 items-center gap-1">
         <!-- Dias seguidos: toque para ver a semana -->
         <button
           class="streak-btn"
@@ -14,67 +14,105 @@
           <AppIcon name="bolt" class="size-5" />
           <span class="tabular-nums">{{ store.streak }}</span>
         </button>
-        <template v-if="verses.length">
-          <button class="icon-btn" aria-label="Compartilhar como imagem" title="Compartilhar como imagem" @click.prevent="imageSheet = true">
-            <AppIcon name="photo" class="size-5" />
-          </button>
-          <button class="icon-btn" aria-label="Copiar" title="Copiar" @click.prevent="copyVerse">
-            <AppIcon name="copy" class="size-5" />
-          </button>
-        </template>
+        <NuxtLink to="/library/study" class="icon-btn" aria-label="Estudo" title="Estudo">
+          <AppIcon name="academic-cap" class="size-6" />
+        </NuxtLink>
+        <NuxtLink to="/library/music" class="icon-btn" aria-label="Músicas" title="Músicas">
+          <AppIcon name="musical-note" class="size-5" />
+        </NuxtLink>
       </div>
     </Header>
     <div class="relative min-h-0 flex-1">
       <Loading v-if="loading" />
-      <div v-else class="flex size-full min-h-0 flex-col text-gray-700 dark:text-gray-100 old:text-brown-700">
-        <!-- Data (com navegação entre os dias) e referência ficam fixas; apenas o texto rola -->
-        <div class="shrink-0 space-y-1 px-6 pt-3 pb-2">
-          <div class="-ml-2 flex items-center gap-1 select-none">
-            <button
-              class="day-nav-btn"
-              :disabled="!canGoBack"
-              aria-label="Versículo do dia anterior"
-              title="Dia anterior"
-              @click.prevent="changeDay(-1)"
-            ><AppIcon name="chevron-left" class="size-4" /></button>
-            <span class="min-w-0 truncate text-sm text-muted" aria-live="polite">{{ dayLabel }}</span>
-            <button
-              class="day-nav-btn"
-              :disabled="isToday"
-              aria-label="Versículo do dia seguinte"
-              title="Dia seguinte"
-              @click.prevent="changeDay(1)"
-            ><AppIcon name="chevron-right" class="size-4" /></button>
-            <button v-if="!isToday" class="day-today-btn" @click.prevent="day = todayKey">Hoje</button>
-          </div>
-          <span v-if="verses.length" class="block font-semibold select-none">{{ reference }} {{ store.version }}</span>
-        </div>
-        <div v-if="verses.length" class="min-h-0 flex-1 overflow-y-auto px-6 pb-4">
-          <button class="text-left select-none" @click.prevent="goToText">
-            <span class="leading-10 tracking-wide">
-              <template v-for="item in verses" :key="item.verse">
-                <span v-if="verses.length > 1" class="superscript">{{ item.verse }}</span>
-                <span v-html="verseToHtml(item.text)" />{{ ' ' }}
-              </template>
+      <div v-else class="flex size-full min-h-0 flex-col justify-between gap-4 p-4">
+        <!-- Quadro: toque para ver em tela cheia; as ações ficam sobre o sombreado -->
+        <div v-if="verses.length" class="daily-card">
+          <button class="daily-card-text" aria-label="Abrir o versículo do dia em tela cheia" @click.prevent="openFull">
+            <span class="shrink-0 text-sm">{{ title }}</span>
+            <span class="shrink-0 text-[1.1em] font-semibold">{{ reference }} {{ store.version }}</span>
+            <span ref="cardText" class="mt-2 min-h-0 w-full flex-1 overflow-hidden" :class="{ 'daily-card-cut': cut }">
+              <DailyText :verses="verses" class="text-[1.3em] leading-snug" />
             </span>
           </button>
+          <DailyActions class="daily-shade shrink-0 px-3 pt-6 pb-3" @select="runAction" />
         </div>
-        <p v-else class="flex-1 px-6 pt-4 text-color select-none">Nenhum versículo encontrado</p>
+        <p v-else class="px-2 text-color select-none">Nenhum versículo encontrado</p>
         <!-- Continuar de onde parou -->
-        <div v-if="lastRead" class="shrink-0 px-4 pt-2 pb-4">
-          <NuxtLink :to="lastRead.url" class="continue-card">
-            <span class="min-w-0">
-              <span class="block text-sm text-muted">Continuar lendo</span>
-              <span class="block truncate font-semibold">{{ lastRead.label }}</span>
-            </span>
-            <AppIcon name="arrow-right" class="size-5 shrink-0" />
-          </NuxtLink>
-        </div>
+        <NuxtLink v-if="lastRead" :to="lastRead.url" class="continue-card shrink-0">
+          <span class="min-w-0">
+            <span class="block text-sm text-muted">Continuar lendo</span>
+            <span class="block truncate font-semibold">{{ lastRead.label }}</span>
+          </span>
+          <AppIcon name="arrow-right" class="size-5 shrink-0" />
+        </NuxtLink>
       </div>
     </div>
 
-    <BottomSheet :open="imageSheet" title="Compartilhar como imagem" @close="imageSheet = false">
+    <!-- Tela cheia: só o texto rola -->
+    <Teleport to=".app">
+      <Transition name="fade">
+        <div v-if="full && verses.length" class="daily-full" role="dialog" aria-modal="true" aria-label="Versículo do Dia">
+          <div class="relative flex h-full w-full max-w-2xl flex-col pb-28">
+            <div class="flex shrink-0 items-start justify-between gap-3 px-6 pt-[max(1.25rem,env(safe-area-inset-top))] pb-3">
+              <div class="min-w-0">
+                <h2 class="text-sm">{{ title }}</h2>
+                <p class="text-[1.2em] font-semibold">{{ reference }} {{ store.version }}</p>
+              </div>
+              <button class="icon-btn -mr-2" title="Fechar" aria-label="Fechar" @click.prevent="closeFull">
+                <AppIcon name="x-mark" class="size-6" />
+              </button>
+            </div>
+            <div class="min-h-0 flex-1 overflow-y-auto px-6 pb-6 [scrollbar-width:none]">
+              <DailyText :verses="verses" class="text-[1.65em] leading-normal" />
+            </div>
+          </div>
+          <div class="daily-shade absolute inset-x-0 bottom-0 flex justify-center px-4 pt-12 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+            <DailyActions class="w-full max-w-2xl" @select="runAction" />
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
+
+    <BottomSheet :open="sheet === 'more'" title="Mais opções" @close="sheet = null">
+      <div class="flex flex-col gap-2">
+        <button v-for="option in moreOptions" :key="option.id" class="share-option" @click.prevent="runAction(option.id)">
+          <AppIcon :name="option.icon" class="size-6 shrink-0" />
+          <span class="font-semibold">{{ option.name }}</span>
+        </button>
+      </div>
+    </BottomSheet>
+
+    <BottomSheet :open="sheet === 'image'" title="Compartilhar como imagem" @close="sheet = null">
       <ImageFormatOptions @select="shareAsImage" />
+    </BottomSheet>
+
+    <CompareSheet
+      :open="sheet === 'compare'"
+      :label="reference"
+      :book-number="dailyRef.book_number"
+      :chapter="dailyRef.chapter"
+      :verses="verses.map(v => v.verse)"
+      @close="sheet = null"
+    />
+
+    <!-- Dias anteriores -->
+    <BottomSheet :open="sheet === 'days'" title="Dias anteriores" @close="sheet = null">
+      <div class="divider-y">
+        <button
+          v-for="item in days"
+          :key="item.key"
+          class="flex items-center justify-between gap-3 py-3 text-left select-none"
+          :aria-current="item.key === day ? 'date' : undefined"
+          @click.prevent="pickDay(item.key)"
+        >
+          <span class="min-w-0">
+            <span class="block text-sm text-muted">{{ item.label }}</span>
+            <span class="block font-semibold">{{ item.reference }}</span>
+          </span>
+          <AppIcon v-if="item.key === day" name="check" class="size-5 shrink-0" />
+        </button>
+      </div>
+      <button v-if="days.length === daysShown" class="title mt-2 w-full" @click.prevent="daysShown += 30">Mostrar mais</button>
     </BottomSheet>
 
     <!-- Constância: dias seguidos lendo o versículo do dia -->
@@ -131,7 +169,8 @@ import { useBibleStore } from '~/stores/bible'
 
 const store = useBibleStore()
 const { findBook, referenceName, db } = useBooks()
-const { copy } = useCopy()
+const route = useRoute()
+const router = useRouter()
 const toast = useToast()
 
 const loading = ref(true)
@@ -140,32 +179,98 @@ const verses = ref([])
 // Dia mostrado ("AAAA-MM-DD"): hoje, ou um dia anterior escolhido nas setas
 const todayKey = computed(() => store.today)
 store.refreshToday()
-const day = ref(todayKey.value)
+// Na tela cheia o dia vai no endereço, para voltar a ele depois de abrir o capítulo
+const dayInUrl = String(route.query.day || '')
+const validDay = /^\d{4}-\d{2}-\d{2}$/.test(dayInUrl) && dayInUrl >= FIRST_DAILY_DAY && dayInUrl <= todayKey.value
+const day = ref(validDay ? dayInUrl : todayKey.value)
 const isToday = computed(() => day.value === todayKey.value)
-const canGoBack = computed(() => day.value > FIRST_DAILY_DAY)
 
 const dateOf = key => {
   const [year, month, date] = key.split('-').map(Number)
   return new Date(year, month - 1, date)
 }
 
-const changeDay = amount => {
-  const next = addDays(day.value, amount)
-  if (next > todayKey.value || next < FIRST_DAILY_DAY) return
-  day.value = next
+const labelOf = key => {
+  const text = dateOf(key).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
+  return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
-const dayLabel = computed(() => {
-  const text = dateOf(day.value).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
-  return text.charAt(0).toUpperCase() + text.slice(1)
-})
+const title = computed(() =>
+  isToday.value
+    ? 'Versículo do Dia'
+    : `Versículo do Dia · ${dateOf(day.value).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}`
+)
+
+// Atualizada ao voltar para o app, que pode ficar aberto o dia todo
+const greeting = ref('')
+const updateGreeting = () => {
+  const hour = new Date().getHours()
+  greeting.value = hour >= 5 && hour < 12 ? 'Bom dia' : hour >= 12 && hour < 18 ? 'Boa tarde' : 'Boa noite'
+}
+updateGreeting()
 
 const dailyRef = computed(() => dailyVerseRef(day.value))
 
-const reference = computed(() => {
-  const ref = dailyRef.value
-  const verse = ref.verse_end ? `${ref.verse}-${ref.verse_end}` : ref.verse
-  return referenceName(ref.book_number, ref.chapter, verse)
+const referenceOf = ref =>
+  referenceName(ref.book_number, ref.chapter, ref.verse_end ? `${ref.verse}-${ref.verse_end}` : ref.verse)
+
+const reference = computed(() => referenceOf(dailyRef.value))
+
+/** Painel aberto: 'more' | 'image' | 'compare' | 'days' | null */
+const sheet = ref(null)
+
+const daysShown = ref(30)
+const days = computed(() => {
+  const list = []
+  for (let key = todayKey.value; list.length < daysShown.value && key >= FIRST_DAILY_DAY; key = addDays(key, -1)) {
+    list.push({ key, label: key === todayKey.value ? 'Hoje' : labelOf(key), reference: referenceOf(dailyVerseRef(key)) })
+  }
+  return list
+})
+
+const pickDay = key => {
+  day.value = key
+  sheet.value = null
+  if (full.value) navigateTo(fullUrl(), { replace: true })
+}
+
+// Tela cheia no endereço: o "voltar" do celular fecha
+const full = computed(() => route.query.view === 'full')
+const fullUrl = () => ({ path: '/', query: { view: 'full', ...(isToday.value ? {} : { day: day.value }) } })
+const openFull = () => navigateTo(fullUrl())
+const closeFull = () => {
+  if (window.history.state?.back === '/') router.back()
+  else navigateTo('/', { replace: true })
+}
+const onKey = event => {
+  if (event.key === 'Escape' && full.value && !sheet.value) closeFull()
+}
+watch(full, () => { sheet.value = null })
+
+// Texto maior que o quadro: some aos poucos embaixo
+const cardText = ref(null)
+const cut = ref(false)
+const measure = () => {
+  const el = cardText.value
+  cut.value = !!el && el.scrollHeight > el.clientHeight + 1
+}
+let observer = null
+watch(cardText, el => {
+  observer?.disconnect()
+  if (!el) return
+  observer = new ResizeObserver(measure)
+  observer.observe(el)
+})
+watch(verses, () => nextTick(measure))
+
+onMounted(() => {
+  window.addEventListener('keydown', onKey)
+  document.addEventListener('visibilitychange', updateGreeting)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', updateGreeting)
+  window.removeEventListener('keydown', onKey)
+  observer?.disconnect()
 })
 
 /** Carrega o versículo do dia mostrado (ignora respostas de um dia já trocado) */
@@ -244,14 +349,16 @@ const lastRead = computed(() => {
 })
 
 const { shareImage } = useVerseImage()
+const { shareText } = useShareText()
+const { copy } = useCopy()
 const fontFamily = computed(() => (db.fontsFamily.find(f => f.id === store.fontFamily) || db.fontsFamily[0]).family)
 
-const imageSheet = ref(false)
+const plainText = () => verses.value.map(v => verseToPlain(v.text)).join(' ')
 
 const shareAsImage = format => {
-  imageSheet.value = false
+  sheet.value = null
   return shareImage({
-    text: verses.value.map(v => verseToPlain(v.text)).join(' '),
+    text: plainText(),
     reference: `${reference.value} ${store.version}`,
     theme: store.theme,
     fontFamily: fontFamily.value,
@@ -260,13 +367,31 @@ const shareAsImage = format => {
   })
 }
 
-const copyVerse = () => {
-  const text = verses.value.map(v => verseToPlain(v.text)).join(' ')
-  copy(`"${text}" (${reference.value} ${store.version})`)
+const passageUrl = () => {
+  const ref = dailyRef.value
+  return bibleUrl(findBook(ref.book_number), ref.chapter, ref.verse_end ? `${ref.verse}-${ref.verse_end}` : ref.verse)
 }
 
-const goToText = () => {
-  const ref = dailyRef.value
-  navigateTo(bibleUrl(findBook(ref.book_number), ref.chapter, ref.verse_end ? `${ref.verse}-${ref.verse_end}` : ref.verse))
+const moreOptions = [
+  { id: 'compare', name: 'Comparar versões', icon: 'arrows-right-left' },
+  { id: 'copy', name: 'Copiar', icon: 'copy' },
+  { id: 'days', name: 'Dias anteriores', icon: 'calendar' }
+]
+
+const runAction = action => {
+  if (action === 'copy') {
+    sheet.value = null
+    return copy(`"${plainText()}" (${reference.value} ${store.version})`)
+  }
+  if (action === 'chapter') return navigateTo(passageUrl())
+  if (action === 'share') {
+    return shareText({
+      label: reference.value,
+      version: store.version,
+      text: plainText(),
+      url: window.location.origin + passageUrl()
+    })
+  }
+  sheet.value = action
 }
 </script>

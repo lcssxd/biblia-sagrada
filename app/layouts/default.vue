@@ -5,9 +5,9 @@
       <main class="relative min-h-0 flex-1 overflow-hidden">
         <slot />
       </main>
-      <!-- Menu inferior fixo, com os avisos flutuando logo acima dele -->
+      <!-- Menu inferior fixo, com os avisos logo acima dele (sem cobrir o conteúdo) -->
       <div class="relative shrink-0">
-        <div class="absolute inset-x-0 bottom-full z-50 mb-2 flex flex-col items-center gap-2 px-1">
+        <div class="flex flex-col items-center gap-2 px-1 pb-2 empty:hidden">
           <UpdateApp />
           <InstallApp />
         </div>

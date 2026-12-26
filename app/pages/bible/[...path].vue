@@ -308,23 +308,14 @@
     </BottomSheet>
 
     <!-- Comparar versões -->
-    <BottomSheet :open="sheet === 'compare'" :title="`Comparar ${compareLabel}`" @close="sheet = null">
-      <p v-if="compareLoading" class="py-6 text-center text-muted">Carregando versões…</p>
-      <div v-else class="divider-y">
-        <div v-for="row in compareRows" :key="row.version" class="py-3">
-          <p class="mb-1 text-sm font-semibold select-none">
-            {{ row.version }} <span class="font-normal text-muted">— {{ row.description }}</span>
-          </p>
-          <p v-if="row.verses.length" :style="{ lineHeight: store.lineHeightValue }">
-            <template v-for="verseItem in row.verses" :key="verseItem.verse">
-              <span v-if="row.verses.length > 1" class="superscript">{{ verseItem.verse }}</span>
-              {{ ' ' }}<span v-html="verseToHtml(verseItem.text)" />{{ ' ' }}
-            </template>
-          </p>
-          <p v-else class="text-muted">Não disponível nesta versão.</p>
-        </div>
-      </div>
-    </BottomSheet>
+    <CompareSheet
+      :open="sheet === 'compare'"
+      :label="compareLabel"
+      :book-number="view.book?.book_number"
+      :chapter="view.chapter || undefined"
+      :verses="compareVerses"
+      @close="sheet = null"
+    />
   </div>
 </template>
 
@@ -580,29 +571,14 @@ const saveMark = () => {
 }
 
 /* ---------- Comparar versões ---------- */
-const compareRows = shallowRef([])
-const compareLoading = ref(false)
+const compareVerses = shallowRef([])
 const compareLabel = ref('')
 
-const openCompare = async () => {
+const openCompare = () => {
   const verses = sortedSelection()
-  const numbers = new Set(verses.map(v => v.verse))
-  const { book, chapter } = view.value
+  compareVerses.value = verses.map(v => v.verse)
   compareLabel.value = `${currentName.value}:${versesReference(verses)}`
-  compareLoading.value = true
   sheet.value = 'compare'
-  // Versão atual primeiro
-  const versions = [...db.versions].sort((a, b) => Number(b.abbrev === store.version) - Number(a.abbrev === store.version))
-  compareRows.value = await Promise.all(versions.map(async info => {
-    try {
-      const data = await loadBook(info.abbrev, book.book_number)
-      const list = (data.chapters.get(chapter) || []).filter(v => numbers.has(v.verse) && v.text !== '')
-      return { version: info.abbrev, description: info.description, verses: list }
-    } catch {
-      return { version: info.abbrev, description: info.description, verses: [] }
-    }
-  }))
-  compareLoading.value = false
 }
 
 /* ---------- Navegação ---------- */
@@ -773,6 +749,7 @@ const selectionLabel = computed(() =>
 )
 
 const { shareImage } = useVerseImage()
+const { shareText } = useShareText()
 
 const shareSelectedImage = async format => {
   const { verses, text } = selectionText()
@@ -795,17 +772,7 @@ const shareSelected = async () => {
   const label = `${currentName.value}:${versesReference(verses)}`
   const url = window.location.origin + bibleUrl(view.value.book, view.value.chapter, versesReference(verses, ','))
 
-  if (navigator.share) {
-    try {
-      await navigator.share({ title: label, text: `"${text}" (${label} ${store.version})`, url })
-      clearSelection()
-    } catch (error) {
-      if (error?.name !== 'AbortError') console.error('Erro ao compartilhar:', error)
-    }
-  } else {
-    // Sem Web Share API (ex.: desktop): copia o link
-    if (await copy(url, 'Link copiado')) clearSelection()
-  }
+  if (await shareText({ label, version: store.version, text, url })) clearSelection()
 }
 
 const favoriteSelected = () => {

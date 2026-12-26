@@ -1,5 +1,5 @@
 import { useBibleStore } from '~/stores/bible'
-import { cancelSpeech, speakWith, speechSupported, useVoices } from './useSpeech'
+import { cancelSpeech, reportsWords, speakWith, speechSupported, useVoices } from './useSpeech'
 import { chapterAfter, loadChapter, loadIndex } from './useBibleData'
 
 /**
@@ -31,6 +31,7 @@ function createNarration() {
   const narrator = createNarrator({
     speak: (text, handlers) => speakWith(store, text, handlers),
     cancel: cancelSpeech,
+    canJoin: () => reportsWords(store),
     onFinish: ({ manual }) => {
       if (!manual && !store.speechContinuous) return false
       continueNext()

@@ -29,11 +29,11 @@ export default defineNuxtConfig({
   },
 
   nitro: {
-    // App de página única: na Vercel, /bible/<livro>/<capítulo>/<versículos> não existem
+    // App de página única: na Vercel, /bible/<livro>/<capítulo>/<versículos> e /library/… não existem
     // como arquivo — todos abrem o app (200.html), que lê a passagem do endereço
     vercel: {
       config: {
-        routes: [{ src: '^/bible(?:/.*)?$', dest: '/200.html' }]
+        routes: [{ src: '^/(?:bible|library)(?:/.*)?$', dest: '/200.html' }]
       }
     }
   },

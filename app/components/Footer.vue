@@ -26,13 +26,21 @@ const menu = [
   { name: 'Início', link: '/', icon: 'home' },
   { name: 'Procurar', link: '/search', icon: 'magnifying-glass' },
   { name: 'Bíblia', link: '/bible', icon: 'book-open' },
-  { name: 'Favoritos', link: '/favorite', icon: 'bookmark' },
+  { name: 'Salvos', link: '/favorite', icon: 'bookmark' },
   { name: 'Configurações', link: '/settings', icon: 'cog-8-tooth' }
 ]
 
 const inBible = computed(() => route.path === '/bible' || route.path.startsWith('/bible/'))
 
-const isActive = link => (link === '/bible' ? inBible.value : link === route.path)
+// Páginas abertas a partir de um item do menu
+const isUnder = link => route.path === link || route.path.startsWith(`${link}/`)
+
+const isActive = link => {
+  if (link === '/bible') return inBible.value
+  if (link === '/') return route.path === '/' || isUnder('/library')
+  if (link === '/settings') return isUnder('/settings') || isUnder('/about')
+  return isUnder(link)
+}
 
 const navigate = link => {
   if (link !== '/bible') return navigateTo(link)

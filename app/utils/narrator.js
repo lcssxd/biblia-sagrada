@@ -2,6 +2,8 @@ import { computed, ref } from 'vue'
 import { verseToWords } from './bibleText'
 
 const MAX_CHUNK = 180
+const MAX_JOINED = 1200
+const CUT_MARGIN = 60
 const MAX_RETRIES = 3
 const RETRY_DELAY = 250
 
@@ -24,6 +26,9 @@ export const splitForSpeech = (text, max = MAX_CHUNK) => {
   return chunks
 }
 
+/** Entre versículos emendados, a pausa de ponto-final (longa) vira a de ponto e vírgula */
+const softenEnd = text => text.replace(/[.:](?=["'”’)\]]*$)/, ';')
+
 /** Posição no texto falado → nº da palavra */
 export const wordAt = (text, charIndex) => (text.slice(0, charIndex + 1).match(/ /g) || []).length
 
@@ -34,10 +39,12 @@ export const wordAt = (text, charIndex) => (text.slice(0, charIndex + 1).match(/
  *
  * @param speak    (texto, { onWord, onEnd, onError }) → começa a falar; onWord recebe a posição no texto
  * @param cancel   interrompe a fala
+ * @param canJoin  () → a voz informa cada palavra dita? Então vários versículos vão
+ *                 na mesma fala, sem o silêncio que as vozes põem no fim de cada uma
  * @param onFinish ({ manual }) → fim da lista; devolve true se outra lista vem a seguir
  * @param onError  falha da voz mesmo depois de tentar de novo (a narração fica pausada)
  */
-export function createNarrator({ speak, cancel, onFinish, onError }) {
+export function createNarrator({ speak, cancel, canJoin, onFinish, onError }) {
   const status = ref('idle') // 'idle' | 'playing' | 'paused'
   const current = ref(null) // versículo sendo lido
   const word = ref(null) // nº da palavra sendo lida
@@ -69,33 +76,78 @@ export function createNarrator({ speak, cancel, onFinish, onError }) {
     if (!onFinish?.({ manual })) stop()
   }
 
-  const speakCurrent = () => {
-    interrupt()
-    const id = session
+  const textFrom = (verseIndex, word) => verseToWords(verses[verseIndex].text).words.slice(word).join(' ')
+
+  /** Falas curtas, só do versículo atual */
+  const shortSpeeches = () => {
     let first = position
-    const chunks = splitForSpeech(verseToWords(verses[index].text).words.slice(position).join(' ')).map(text => {
-      const chunk = { text, first }
+    const speeches = splitForSpeech(textFrom(index, position)).map(text => {
+      const parts = [{ index, first, at: 0, text }]
       first += text.split(' ').length
-      return chunk
+      return { text, parts }
     })
-    if (intro) chunks.unshift({ text: intro, first: null })
-    const reach = value => {
+    if (intro) speeches.unshift({ text: intro, parts: [{ index, first: null, at: 0, text: intro }] })
+    return speeches
+  }
+
+  /** Uma fala só, do versículo atual em diante */
+  const joinedSpeech = () => {
+    const parts = []
+    let text = ''
+    const add = (value, verseIndex, first) => {
+      if (text) text += ' '
+      parts.push({ index: verseIndex, first, at: text.length, text: value })
+      text += value
+    }
+    if (intro) add(intro, index, null)
+    for (let i = index; i < verses.length; i++) {
+      const first = i === index ? position : 0
+      const value = textFrom(i, first)
+      if (i > index && text.length + value.length > MAX_JOINED) break
+      if (i > index) text = softenEnd(text)
+      add(value, i, first)
+    }
+    return [{ text, parts, joined: true }]
+  }
+
+  const speakCurrent = (cutPrevious = true) => {
+    // Sem "cancel" quando a fala anterior já terminou: ele atrasa a próxima
+    if (cutPrevious) interrupt()
+    else session++
+    const id = session
+    const speeches = canJoin?.() ? joinedSpeech() : shortSpeeches()
+    const reach = (part, value) => {
+      if (part.index !== index) {
+        index = part.index
+        current.value = verses[index]
+      }
       position = value
       word.value = value
     }
+    let speech = null
     const next = () => {
       if (id !== session) return
-      const chunk = chunks.shift()
-      if (chunk === undefined) return goTo(index + 1, false)
-      if (chunk.first !== null) reach(chunk.first)
-      speak(chunk.text, {
+      speech = speeches.shift()
+      if (!speech) return goTo(index + 1, false)
+      const { text, parts, joined } = speech
+      let heard = 0
+      if (parts[0].first !== null) reach(parts[0], parts[0].first)
+      speak(text, {
         onWord: charIndex => {
-          if (id === session && chunk.first !== null) reach(chunk.first + wordAt(chunk.text, charIndex))
+          if (id !== session) return
+          heard = charIndex
+          const part = parts.findLast(p => p.at <= charIndex)
+          if (part.first === null) return
+          intro = ''
+          reach(part, part.first + wordAt(part.text, charIndex - part.at))
         },
         onEnd: () => {
           if (id !== session) return
           retries = 0
-          if (chunk.first === null) intro = ''
+          // A voz parou no meio de uma fala longa: retoma da palavra atual
+          if (joined && heard && heard < text.length - CUT_MARGIN) return speakCurrent()
+          intro = ''
+          index = parts.at(-1).index
           next()
         },
         onError: error => {
@@ -121,7 +173,7 @@ export function createNarrator({ speak, cancel, onFinish, onError }) {
     position = fromWord
     word.value = fromWord || null
     current.value = verses[index]
-    if (status.value === 'playing') speakCurrent()
+    if (status.value === 'playing') speakCurrent(manual)
   }
 
   const pause = () => {
