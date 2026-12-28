@@ -50,6 +50,7 @@ const { db } = useBooks()
 const appVersion = useRuntimeConfig().public.appVersion
 
 const changelog = [
+  'Referências dos catecismos corrigidas: abrem o livro e o versículo certos',
   'Referências bíblicas da biblioteca abrem em um painel, com botão para ler o capítulo',
   'O "voltar" do celular fecha o painel aberto, sem sair da página',
   'Busca sempre visível nos favoritos',
