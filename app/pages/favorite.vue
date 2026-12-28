@@ -4,7 +4,7 @@
       <span v-if="list.length" class="text-sm font-normal opacity-75">{{ list.length }}</span>
     </template>
 
-    <SearchField v-if="hasSaved" v-model="query" placeholder="Buscar texto, livro ou anotação" label="Buscar nos salvos" />
+    <SearchField v-model="query" placeholder="Buscar texto, livro ou anotação" label="Buscar nos salvos" />
     <ChipBar :names="tabNames" :active="tabs.findIndex(option => option.id === tab)" label="Tipo" @select="tab = tabs[$event].id" />
 
     <div class="relative flex min-h-0 flex-1 flex-col overflow-y-auto pb-24">
@@ -88,8 +88,6 @@ onMounted(async () => {
 })
 
 const verseOf = ref => data.value.get(ref.book_number)?.chapters.get(ref.chapter)?.find(v => v.verse === ref.verse)
-
-const hasSaved = computed(() => store.favoriteVerses.length + store.markedVerses.length > 0)
 
 const saved = computed(() => {
   const refs = tab.value === 'marks' ? store.markedVerses : [...store.favoriteVerses].sort(byBibleOrder)

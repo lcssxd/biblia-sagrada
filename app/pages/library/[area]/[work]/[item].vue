@@ -28,7 +28,7 @@
           <h3 class="font-semibold select-none">Referências</h3>
           <p class="mt-1 leading-loose text-muted">
             <template v-for="(ref, index) in refs" :key="index">
-              <NuxtLink v-if="ref.book" :to="bibleUrl(ref.book, ref.chapter, ref.verses)" class="underline underline-offset-4">{{ ref.text.trim() }}</NuxtLink>
+              <button v-if="ref.book" type="button" class="underline underline-offset-4" @click="passage = ref">{{ ref.text.trim() }}</button>
               <template v-else>{{ ref.text }}</template>
             </template>
           </p>
@@ -45,6 +45,8 @@
     <PrevNext v-if="item" class="shrink-0 px-4 py-2" :previous="previous?.title" :next="next?.title" @previous="open(previous)" @next="open(next)">
       <span class="text-sm text-muted tabular-nums select-none">{{ position + 1 }} de {{ entries.length }}</span>
     </PrevNext>
+
+    <PassageSheet :passage="passage" @close="passage = null" />
   </AppPage>
 </template>
 
@@ -69,6 +71,8 @@ const next = computed(() => entries.value[position.value + 1]?.item)
 const heading = computed(() => (item.value && (work.label?.(item.value) || item.value.title)) || work?.name || 'Não encontrado')
 useHead({ title: () => `${heading.value} · ${work?.name || 'Bíblia Sagrada'}` })
 const refs = computed(() => parseRefs(item.value?.refs))
+/** Referência aberta no painel */
+const passage = shallowRef(null)
 
 const verseNumber = line => /^(\d+)\s/.exec(line)?.[1]
 

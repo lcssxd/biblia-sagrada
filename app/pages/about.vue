@@ -50,6 +50,9 @@ const { db } = useBooks()
 const appVersion = useRuntimeConfig().public.appVersion
 
 const changelog = [
+  'Referências bíblicas da biblioteca abrem em um painel, com botão para ler o capítulo',
+  'O "voltar" do celular fecha o painel aberto, sem sair da página',
+  'Busca sempre visível nos favoritos',
   'Avisos rápidos centralizados e mais fáceis de ler em telas pequenas',
   'Narração no app Android: a marcação se acerta com a voz a cada versículo',
   'Busca nos favoritos e nas marcações: por texto, livro ou anotação',

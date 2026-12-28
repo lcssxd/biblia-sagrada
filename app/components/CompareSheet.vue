@@ -6,12 +6,7 @@
         <p class="mb-1 text-sm font-semibold select-none">
           {{ row.version }} <span class="font-normal text-muted">— {{ row.description }}</span>
         </p>
-        <p v-if="row.verses.length" :style="{ lineHeight: store.lineHeightValue }">
-          <template v-for="verseItem in row.verses" :key="verseItem.verse">
-            <span v-if="row.verses.length > 1" class="superscript">{{ verseItem.verse }}</span>
-            {{ ' ' }}<span v-html="verseToHtml(verseItem.text)" />{{ ' ' }}
-          </template>
-        </p>
+        <PassageText v-if="row.verses.length" :verses="row.verses" />
         <p v-else class="text-muted">Não disponível nesta versão.</p>
       </div>
     </div>

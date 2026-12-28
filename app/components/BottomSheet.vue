@@ -17,6 +17,10 @@
           <div class="max-h-[70dvh] overflow-y-auto px-4 pb-4">
             <slot />
           </div>
+          <!-- Botões que não rolam com o conteúdo -->
+          <div v-if="$slots.footer" class="px-4 pt-1 pb-4">
+            <slot name="footer" />
+          </div>
         </div>
       </div>
     </Transition>
@@ -36,6 +40,23 @@ const titleId = useId()
 let previousFocus = null
 
 const close = () => emit('close')
+
+// O "voltar" do celular fecha o painel, sem sair da página. Ao voltar, o histórico
+// já está no destino quando o roteador pergunta; ao abrir um link, ainda não
+const router = useRouter()
+let removeGuard = null
+const watchBack = () => {
+  removeGuard = router.beforeEach((to, from) => {
+    if (to.fullPath === from.fullPath || window.history.state?.current !== to.fullPath) return
+    close()
+    return false
+  })
+}
+const unwatchBack = () => {
+  removeGuard?.()
+  removeGuard = null
+}
+
 const onKey = event => {
   if (event.key === 'Escape') close()
 }
@@ -44,13 +65,18 @@ watch(() => props.open, async open => {
   if (open) {
     previousFocus = document.activeElement
     window.addEventListener('keydown', onKey)
+    watchBack()
     await nextTick()
     panel.value?.focus()
   } else {
     window.removeEventListener('keydown', onKey)
+    unwatchBack()
     previousFocus?.focus?.()
   }
 })
 
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKey)
+  unwatchBack()
+})
 </script>

@@ -230,3 +230,20 @@ export function parseVerseList(raw) {
   }
   return numbers
 }
+
+/**
+ * Versículos de um capítulo citados em "1-3,5". Quando a versão junta o versículo
+ * com o anterior (Rm 1.4 na NTLH) ou o capítulo tem um a menos (2Co 13.14 na ARA),
+ * vem o anterior, que traz o texto.
+ */
+export function pickVerses(list, raw) {
+  const filled = list.filter(v => v.text)
+  const last = Math.max(0, ...list.map(v => v.verse))
+  const picked = new Set()
+  for (const number of parseVerseList(raw)) {
+    if (number > last + 1) continue
+    const verse = filled.filter(v => v.verse <= number).at(-1)
+    if (verse) picked.add(verse)
+  }
+  return filled.filter(v => picked.has(v))
+}
